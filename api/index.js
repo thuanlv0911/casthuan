@@ -222,7 +222,7 @@ addCrudRoutes('/categories', Category);
 
 const formatVnd = amount => `${amount.toLocaleString('vi-VN')}đ`;
 
-// Values gold and silver assets at today's Bao Tin Manh Hai buying price
+// Values gold and silver assets at today's Bao Tin Manh Hai selling price
 data.post('/update-gold-prices', async (req, res) => {
   const [assets, prices] = await Promise.all([Asset.find({ userId: req.ownerId }), fetchGoldPrices()]);
   const details = [];
@@ -233,7 +233,7 @@ data.post('/update-gold-prices', async (req, res) => {
       skipped.push(`${asset.name}: ${reason}`);
       continue;
     }
-    const shopPrices = `tiệm mua vào ${formatVnd(row.buy)}, bán ra ${row.sell ? formatVnd(row.sell) : 'không có'}`;
+    const shopPrices = `tiệm bán ra ${row.sell ? formatVnd(row.sell) : 'không có'}, mua vào ${formatVnd(row.buy)}`;
     details.push(`${asset.name}: ${formatVnd(asset.valuePerUnit)} -> ${formatVnd(price)} (${row.name}: ${shopPrices})`);
     asset.valuePerUnit = price;
     await asset.save();

@@ -1,7 +1,7 @@
 import { HttpError } from './auth.js';
 
-// Prices from the Bao Tin Manh Hai price page. `buy` (mua vào) is what the shop pays, so it is what an asset is worth;
-// `sell` (bán ra) is what the shop charges.
+// Prices from the Bao Tin Manh Hai price page. `sell` (bán ra) is what the shop charges and
+// `buy` (mua vào) is what it pays. Assets are valued at `sell`, the owner's choice.
 const PRICE_URL = 'https://baotinmanhhai.vn/bang-gia-vang';
 
 // Weights in chỉ (3.75 g)
@@ -67,5 +67,6 @@ export function priceAsset(asset, prices) {
   if (!row) return { reason: 'trang không có giá loại này' };
   const assetUnit = UNITS[normalize(asset.unit)];
   if (!assetUnit) return { reason: `không quy đổi được đơn vị "${asset.unit}"` };
-  return { price: Math.round(row.buy * assetUnit / UNITS[row.unit]), row };
+  // The shop only buys some kinds, so those have no selling price
+  return { price: Math.round((row.sell ?? row.buy) * assetUnit / UNITS[row.unit]), row };
 }
