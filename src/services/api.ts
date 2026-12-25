@@ -47,6 +47,7 @@ export interface RepaymentRecord {
 export interface Debt {
   id: string;
   borrower: string;
+  groupName?: string; // set when merged with other people by hand
   amount: number;
   originalAmount?: number;
   walletId: string;

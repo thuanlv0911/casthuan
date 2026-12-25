@@ -43,6 +43,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
 
   // Load editing transaction data
   useEffect(() => {
+    setErrorMsg(null);
     if (editingTransaction) {
       setType(editingTransaction.type);
       setAmount(new Intl.NumberFormat('vi-VN').format(editingTransaction.amount));
@@ -278,21 +279,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
           </button>
         </div>
 
-        {errorMsg && (
-          <div style={{
-            background: 'rgba(244, 63, 94, 0.15)',
-            border: '1px solid rgba(244, 63, 94, 0.2)',
-            color: 'var(--expense-color)',
-            padding: '12px',
-            borderRadius: '12px',
-            fontSize: '14px',
-            fontWeight: 500,
-            marginBottom: '16px',
-          }}>
-            {errorMsg}
-          </div>
-        )}
-
         <form onSubmit={handleSubmit}>
           {/* Amount input */}
           <div className="form-group" style={{ marginBottom: '24px' }}>
@@ -403,6 +389,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
               className="form-input"
             />
           </div>
+
+          {/* Error sits next to the submit button so it is visible on small screens */}
+          {errorMsg && (
+            <div style={{
+              background: 'rgba(244, 63, 94, 0.15)',
+              border: '1px solid rgba(244, 63, 94, 0.2)',
+              color: 'var(--expense-color)',
+              padding: '12px',
+              borderRadius: '12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              marginBottom: '16px',
+            }}>
+              {errorMsg}
+            </div>
+          )}
 
           {/* Submit */}
           <button

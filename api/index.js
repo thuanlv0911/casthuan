@@ -52,6 +52,7 @@ const Transaction = mongoose.model('Transaction', new mongoose.Schema({
 const Debt = mongoose.model('Debt', new mongoose.Schema({
   id: { type: String, default: () => crypto.randomUUID(), unique: true },
   borrower: { type: String, required: true },
+  groupName: { type: String },
   amount: { type: Number, required: true },
   originalAmount: { type: Number },
   walletId: { type: String, required: true },
