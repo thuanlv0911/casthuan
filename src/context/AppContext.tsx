@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { api } from '../services/api';
 import type { Wallet, Transaction, Debt, Asset, Category } from '../services/api';
 import { assertSufficientBalance, getBalanceChanges, revertBalanceChanges } from '../utils/balance';
+import { formatCurrency } from '../utils/format';
 
 export interface Toast {
   id: string;
@@ -449,12 +450,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const debt = debts.find(d => d.id === id);
       if (!debt) throw new Error('Không tìm thấy khoản nợ.');
 
+      if (amountToRepay > debt.amount) {
+        const remaining = formatCurrency(debt.amount);
+        throw new Error(
+          (debt.type === 'borrow' ? `Bạn chỉ còn nợ ${debt.borrower} ${remaining}` : `${debt.borrower} chỉ còn nợ ${remaining}`) +
+          `, không thể ghi ${formatCurrency(amountToRepay)}.`
+        );
+      }
+
       // Paying back what I borrowed takes money out of the wallet
       if (debt.type === 'borrow') {
         assertSufficientBalance(wallets, [{ walletId: destWalletId, delta: -amountToRepay }]);
       }
 
       const newRemainingDebt = debt.amount - amountToRepay;
+      const isPaidOff = newRemainingDebt === 0;
       const todayStr = new Date().toISOString().split('T')[0];
 
       const newRepayment = {
@@ -464,16 +474,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         walletId: destWalletId
       };
 
-      // 1. Update debt on server
-      let updatedDebt: Debt | null = null;
-      if (newRemainingDebt <= 0) {
-        await api.deleteDebt(id);
-      } else {
-        updatedDebt = await api.updateDebt(id, { 
-          amount: newRemainingDebt,
-          repayments: [...(debt.repayments || []), newRepayment]
-        });
-      }
+      // 1. Update debt on server (a paid-off debt is kept so its history stays readable)
+      const previousRepayments = debt.repayments || [];
+      const updatedDebt = await api.updateDebt(id, {
+        amount: newRemainingDebt,
+        // Older debts may not have originalAmount, rebuild it before the remaining amount reaches 0
+        originalAmount: debt.originalAmount ?? debt.amount + previousRepayments.reduce((sum, r) => sum + r.amount, 0),
+        status: isPaidOff ? 'paid' : 'pending',
+        repayments: [...previousRepayments, newRepayment]
+      });
       // Add delay for json-server file system write
       await new Promise(resolve => setTimeout(resolve, 100));
 
@@ -507,11 +516,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       setWallets(updatedWallets);
-      if (newRemainingDebt <= 0) {
-        setDebts(prev => prev.filter(d => d.id !== id));
-      } else if (updatedDebt) {
-        setDebts(prev => prev.map(d => d.id === id ? updatedDebt! : d));
-      }
+      setDebts(prev => prev.map(d => d.id === id ? updatedDebt : d));
 
       setTransactions(prev => [newTx, ...prev].sort((a, b) => {
         const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -519,7 +524,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return b.id.localeCompare(a.id);
       }));
 
-      if (isBorrow) {
+      if (isPaidOff) {
+        showToast(`Đã tất toán khoản nợ với ${debt.borrower}!`, 'success');
+      } else if (isBorrow) {
         showToast(`Đã trả nợ cho ${debt.borrower} thành công!`, 'success');
       } else {
         showToast(`Đã thu hồi nợ từ ${debt.borrower} thành công!`, 'success');

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { PlusCircle, Trash2, ArrowRightLeft, X, Pencil, User, Coins, RefreshCw, History } from 'lucide-react';
+import { PlusCircle, Trash2, ArrowRightLeft, X, Pencil, User, Coins, RefreshCw, History, CheckCircle2, ChevronDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCurrency } from '../utils/format';
-import type { Wallet, Asset } from '../services/api';
+import type { Wallet, Asset, Debt } from '../services/api';
 
 export const Wallets: React.FC = () => {
   const {
@@ -34,6 +34,7 @@ export const Wallets: React.FC = () => {
   const [debtDesc, setDebtDesc] = useState<string>('');
   const [debtDate, setDebtDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [debtTab, setDebtTab] = useState<'loan' | 'borrow'>('loan');
+  const [showPaidDebts, setShowPaidDebts] = useState<boolean>(false);
   const [newDebtType, setNewDebtType] = useState<'loan' | 'borrow'>('loan');
 
   // Repay Debt Form State
@@ -583,7 +584,7 @@ export const Wallets: React.FC = () => {
             whiteSpace: 'nowrap'
           }}
         >
-          📓 Sổ nợ ({debts.length})
+          📓 Sổ nợ ({debts.filter(d => d.status !== 'paid').length})
         </button>
       </div>
 
@@ -1172,155 +1173,200 @@ export const Wallets: React.FC = () => {
 
           {(() => {
             const filteredDebts = debts.filter(d => debtTab === 'loan' ? (d.type !== 'borrow') : (d.type === 'borrow'));
-            return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-                {filteredDebts.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-secondary)', background: 'var(--card-bg)', borderRadius: '16px', border: '1px solid var(--card-border)' }}>
-                    {debtTab === 'loan' ? 'Hiện chưa có khoản cho vay nào.' : 'Hiện chưa có khoản đi vay nào.'}
+            const pendingDebts = filteredDebts.filter(d => d.status !== 'paid');
+            const paidDebts = filteredDebts.filter(d => d.status === 'paid');
+
+            const renderDebt = (d: Debt) => {
+              const w = wallets.find(wallet => wallet.id === d.walletId);
+              const isBorrow = d.type === 'borrow';
+              const isPaid = d.status === 'paid';
+              return (
+                <div
+                  key={d.id}
+                  style={{
+                    background: 'var(--card-bg)',
+                    border: '1px solid var(--card-border)',
+                    borderRadius: '16px',
+                    padding: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+                  }}
+                >
+                  {/* Top Section: Borrower Info */}
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    <div style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: isBorrow ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                      color: isBorrow ? '#ef4444' : '#f59e0b',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <User size={20} />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, minWidth: 0 }}>
+                      <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {isBorrow ? `Chủ nợ: ${d.borrower}` : d.borrower}
+                      </span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                        {isBorrow ? 'Ngày vay:' : 'Ngày cho vay:'} {d.date}
+                      </span>
+                      {d.description && (
+                        <span style={{ 
+                          fontSize: '11px', 
+                          color: 'var(--text-secondary)', 
+                          wordBreak: 'break-word',
+                          marginTop: '4px'
+                        }}>
+                          Ghi chú: <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{d.description}</span>
+                        </span>
+                      )}
+                      {w ? (
+                        <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
+                          {isBorrow ? 'Nhận vào ví:' : 'Nguồn xuất:'} <strong style={{ color: w.color }}>{w.name}</strong>
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
+                          {isBorrow ? 'Nhận tiền:' : 'Nguồn xuất:'} <em>Không qua ví</em>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                ) : (
-                  filteredDebts.map(d => {
-                    const w = wallets.find(wallet => wallet.id === d.walletId);
-                    const isBorrow = d.type === 'borrow';
-                    return (
-                      <div
-                        key={d.id}
-                        style={{
-                          background: 'var(--card-bg)',
-                          border: '1px solid var(--card-border)',
-                          borderRadius: '16px',
-                          padding: '16px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '12px',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
-                        }}
-                      >
-                        {/* Top Section: Borrower Info */}
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                          <div style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '50%',
-                            background: isBorrow ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
-                            color: isBorrow ? '#ef4444' : '#f59e0b',
+
+                  {/* Divider */}
+                  <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}></div>
+
+                  {/* Bottom Section: Amount & Actions */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    {isPaid ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <span style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-secondary)' }}>
+                          {formatCurrency(d.originalAmount ?? d.amount)}
+                        </span>
+                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--income-color)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <CheckCircle2 size={12} /> Trả xong {d.repayments?.[d.repayments.length - 1]?.date}
+                        </span>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: '17px', fontWeight: 800, color: isBorrow ? '#ef4444' : '#f59e0b' }}>
+                        {formatCurrency(d.amount)}
+                      </span>
+                    )}
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {!isPaid && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenRepayModal(d)}
+                          style={{
+                            background: 'rgba(16, 185, 129, 0.1)',
+                            color: '#10b981',
+                            border: 'none',
+                            padding: '6px 12px',
+                            borderRadius: '20px',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0
-                          }}>
-                            <User size={20} />
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, minWidth: 0 }}>
-                            <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                              {isBorrow ? `Chủ nợ: ${d.borrower}` : d.borrower}
-                            </span>
-                            <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                              {isBorrow ? 'Ngày vay:' : 'Ngày cho vay:'} {d.date}
-                            </span>
-                            {d.description && (
-                              <span style={{ 
-                                fontSize: '11px', 
-                                color: 'var(--text-secondary)', 
-                                wordBreak: 'break-word',
-                                marginTop: '4px'
-                              }}>
-                                Ghi chú: <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{d.description}</span>
-                              </span>
-                            )}
-                            {w ? (
-                              <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
-                                {isBorrow ? 'Nhận vào ví:' : 'Nguồn xuất:'} <strong style={{ color: w.color }}>{w.name}</strong>
-                              </span>
-                            ) : (
-                              <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
-                                {isBorrow ? 'Nhận tiền:' : 'Nguồn xuất:'} <em>Không qua ví</em>
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                            gap: '6px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            fontSize: '12px',
+                            fontWeight: 600
+                          }}
+                          title={isBorrow ? 'Trả nợ' : 'Thu hồi nợ'}
+                        >
+                          <Coins size={14} />
+                          <span>{isBorrow ? 'Trả nợ' : 'Thu hồi'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenHistoryModal(d)}
+                        style={{
+                          background: 'rgba(99, 102, 241, 0.1)',
+                          color: '#6366f1',
+                          border: 'none',
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                        title="Xem lịch sử trả nợ"
+                      >
+                        <History size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm('Bạn có chắc chắn muốn xóa khoản nợ này khỏi sổ ghi nợ? Thao tác này sẽ không tạo giao dịch hoàn trả tiền ví.')) {
+                            deleteDebt(d.id);
+                          }
+                        }}
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.1)',
+                          color: '#ef4444',
+                          border: 'none',
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                        title="Xóa khoản nợ"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            };
 
-                        {/* Divider */}
-                        <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}></div>
-
-                        {/* Bottom Section: Amount & Actions */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '17px', fontWeight: 800, color: isBorrow ? '#ef4444' : '#f59e0b' }}>
-                            {formatCurrency(d.amount)}
-                          </span>
-                          <div style={{ display: 'flex', gap: '8px' }}>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenRepayModal(d)}
-                              style={{
-                                background: 'rgba(16, 185, 129, 0.1)',
-                                color: '#10b981',
-                                border: 'none',
-                                padding: '6px 12px',
-                                borderRadius: '20px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                                fontSize: '12px',
-                                fontWeight: 600
-                              }}
-                              title={isBorrow ? 'Trả nợ' : 'Thu hồi nợ'}
-                            >
-                              <Coins size={14} />
-                              <span>{isBorrow ? 'Trả nợ' : 'Thu hồi'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenHistoryModal(d)}
-                              style={{
-                                background: 'rgba(99, 102, 241, 0.1)',
-                                color: '#6366f1',
-                                border: 'none',
-                                width: '32px',
-                                height: '32px',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                              }}
-                              title="Xem lịch sử trả nợ"
-                            >
-                              <History size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (window.confirm('Bạn có chắc chắn muốn xóa khoản nợ này khỏi sổ ghi nợ? Thao tác này sẽ không tạo giao dịch hoàn trả tiền ví.')) {
-                                  deleteDebt(d.id);
-                                }
-                              }}
-                              style={{
-                                background: 'rgba(239, 68, 68, 0.1)',
-                                color: '#ef4444',
-                                border: 'none',
-                                width: '32px',
-                                height: '32px',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                              }}
-                              title="Xóa khoản nợ"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+                {pendingDebts.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-secondary)', background: 'var(--card-bg)', borderRadius: '16px', border: '1px solid var(--card-border)' }}>
+                    {debtTab === 'loan' ? 'Hiện không có khoản cho vay nào chưa thu.' : 'Hiện không có khoản vay nào chưa trả.'}
+                  </div>
+                ) : (
+                  pendingDebts.map(renderDebt)
                 )}
+
+                {/* Paid-off debts, kept for their history */}
+                {paidDebts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPaidDebts(prev => !prev)}
+                    aria-expanded={showPaidDebts}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
+                      padding: '8px 4px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      fontFamily: 'var(--font-sans)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <span>Đã tất toán ({paidDebts.length})</span>
+                    <ChevronDown size={16} style={{ transform: showPaidDebts ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                  </button>
+                )}
+                {showPaidDebts && paidDebts.map(renderDebt)}
               </div>
             );
           })()}
