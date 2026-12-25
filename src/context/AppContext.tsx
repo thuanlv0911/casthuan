@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { api } from '../services/api';
 import type { Wallet, Transaction, Debt, Asset, Category } from '../services/api';
 import { assertSufficientBalance, getBalanceChanges, revertBalanceChanges } from '../utils/balance';
+import { allocateRepayment, getDebtGroupName, normalizeName, sortOldestFirst } from '../utils/debts';
 import { formatCurrency } from '../utils/format';
 
 export interface Toast {
@@ -29,7 +30,8 @@ interface AppContextType {
   updateWallet: (id: string, wallet: Partial<Wallet>) => Promise<void>;
   deleteWallet: (id: string) => Promise<void>;
   addDebt: (debt: Omit<Debt, 'id'>) => Promise<void>;
-  repayDebt: (id: string, amount: number, walletId: string) => Promise<void>;
+  repayDebts: (ids: string[], amount: number, walletId: string) => Promise<void>;
+  setDebtGroup: (ids: string[], groupName: string) => Promise<void>;
   deleteDebt: (id: string) => Promise<void>;
   addAsset: (asset: Omit<Asset, 'id'>) => Promise<void>;
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<void>;
@@ -386,8 +388,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         assertSufficientBalance(wallets, [{ walletId: debtData.walletId, delta: -debtData.amount }]);
       }
 
+      // A name the user already merged into someone else keeps going to that person
+      const mergedDebt = debts.find(d =>
+        d.groupName && d.status !== 'paid' && d.type === debtData.type &&
+        normalizeName(d.borrower) === normalizeName(debtData.borrower)
+      );
+
       const dataToSave = {
         ...debtData,
+        groupName: mergedDebt?.groupName,
         originalAmount: debtData.originalAmount ?? debtData.amount,
         repayments: debtData.repayments ?? []
       };
@@ -444,68 +453,78 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const repayDebt = async (id: string, amountToRepay: number, destWalletId: string) => {
+  // Records one payment against one or more debts of the same person, oldest debt first
+  const repayDebts = async (ids: string[], amountToRepay: number, destWalletId: string) => {
     setIsLoading(true);
     try {
-      const debt = debts.find(d => d.id === id);
-      if (!debt) throw new Error('Không tìm thấy khoản nợ.');
+      const targets = sortOldestFirst(debts.filter(d => ids.includes(d.id)));
+      if (targets.length === 0) throw new Error('Không tìm thấy khoản nợ.');
 
-      if (amountToRepay > debt.amount) {
-        const remaining = formatCurrency(debt.amount);
+      const isBorrow = targets[0].type === 'borrow';
+      const personName = targets.length === 1 ? targets[0].borrower : getDebtGroupName(targets[0]);
+      const totalRemaining = targets.reduce((sum, d) => sum + d.amount, 0);
+
+      if (amountToRepay > totalRemaining) {
+        const remaining = formatCurrency(totalRemaining);
         throw new Error(
-          (debt.type === 'borrow' ? `Bạn chỉ còn nợ ${debt.borrower} ${remaining}` : `${debt.borrower} chỉ còn nợ ${remaining}`) +
+          (isBorrow ? `Bạn chỉ còn nợ ${personName} ${remaining}` : `${personName} chỉ còn nợ ${remaining}`) +
           `, không thể ghi ${formatCurrency(amountToRepay)}.`
         );
       }
 
       // Paying back what I borrowed takes money out of the wallet
-      if (debt.type === 'borrow') {
+      if (isBorrow) {
         assertSufficientBalance(wallets, [{ walletId: destWalletId, delta: -amountToRepay }]);
       }
 
-      const newRemainingDebt = debt.amount - amountToRepay;
-      const isPaidOff = newRemainingDebt === 0;
+      const shares = allocateRepayment(targets, amountToRepay);
+      const isPaidOff = amountToRepay === totalRemaining;
       const todayStr = new Date().toISOString().split('T')[0];
 
-      const newRepayment = {
-        id: Math.random().toString(36).substring(2, 9),
-        amount: amountToRepay,
-        date: todayStr,
-        walletId: destWalletId
-      };
-
-      // 1. Update debt on server (a paid-off debt is kept so its history stays readable)
-      const previousRepayments = debt.repayments || [];
-      const updatedDebt = await api.updateDebt(id, {
-        amount: newRemainingDebt,
-        // Older debts may not have originalAmount, rebuild it before the remaining amount reaches 0
-        originalAmount: debt.originalAmount ?? debt.amount + previousRepayments.reduce((sum, r) => sum + r.amount, 0),
-        status: isPaidOff ? 'paid' : 'pending',
-        repayments: [...previousRepayments, newRepayment]
-      });
-      // Add delay for json-server file system write
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-      const isBorrow = debt.type === 'borrow';
-      const txType = isBorrow ? 'expense' : 'income';
-      const categoryName = isBorrow ? 'Trả nợ' : 'Nợ';
+      const defaultNote = 'Trả nợ';
+      const note = shares.length > 1 ? `Gộp ${shares.length} khoản` : shares[0].debt.description || defaultNote;
       const txDescription = isBorrow
-        ? `Trả nợ cho ${debt.borrower}: ${debt.description || 'Trả nợ'}`
-        : `${debt.borrower} trả nợ: ${debt.description || 'Trả nợ'}`;
+        ? `Trả nợ cho ${personName}: ${note}`
+        : `${personName} trả nợ: ${note}`;
 
-      // 2. Create the associated transaction
-      const newTx = await api.createTransaction({
-        type: txType,
-        amount: amountToRepay,
-        category: categoryName,
-        walletId: destWalletId,
-        date: todayStr,
-        description: txDescription,
-      });
-      // Add delay for json-server file system write
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // 1. Update the debts, then create a single transaction for the whole payment
+      const updatedDebts: Debt[] = [];
+      let newTx: Transaction;
+      try {
+        for (const { debt, paid, remaining } of shares) {
+          const previousRepayments = debt.repayments || [];
+          // A paid-off debt is kept so its history stays readable
+          updatedDebts.push(await api.updateDebt(debt.id, {
+            amount: remaining,
+            // Older debts may not have originalAmount, rebuild it before the remaining amount reaches 0
+            originalAmount: debt.originalAmount ?? debt.amount + previousRepayments.reduce((sum, r) => sum + r.amount, 0),
+            status: remaining === 0 ? 'paid' : 'pending',
+            repayments: [...previousRepayments, {
+              id: Math.random().toString(36).substring(2, 9),
+              amount: paid,
+              date: todayStr,
+              walletId: destWalletId
+            }]
+          }));
+        }
 
-      // 3. Update wallet balance
+        newTx = await api.createTransaction({
+          type: isBorrow ? 'expense' : 'income',
+          amount: amountToRepay,
+          category: isBorrow ? 'Trả nợ' : 'Nợ',
+          walletId: destWalletId,
+          date: todayStr,
+          description: txDescription,
+        });
+      } catch (err) {
+        // Put back the debts already updated, so a failed payment does not count for some of them
+        await Promise.allSettled(shares.slice(0, updatedDebts.length).map(({ debt }) =>
+          api.updateDebt(debt.id, { amount: debt.amount, status: 'pending', repayments: debt.repayments || [] })
+        ));
+        throw err;
+      }
+
+      // 2. Update wallet balance
       const updatedWallets = [...wallets];
       const walletIndex = updatedWallets.findIndex(w => w.id === destWalletId);
       if (walletIndex !== -1) {
@@ -516,7 +535,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       setWallets(updatedWallets);
-      setDebts(prev => prev.map(d => d.id === id ? updatedDebt : d));
+      setDebts(prev => prev.map(d => updatedDebts.find(u => u.id === d.id) ?? d));
 
       setTransactions(prev => [newTx, ...prev].sort((a, b) => {
         const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -525,15 +544,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }));
 
       if (isPaidOff) {
-        showToast(`Đã tất toán khoản nợ với ${debt.borrower}!`, 'success');
+        showToast(targets.length > 1
+          ? `Đã tất toán ${targets.length} khoản nợ với ${personName}!`
+          : `Đã tất toán khoản nợ với ${personName}!`, 'success');
       } else if (isBorrow) {
-        showToast(`Đã trả nợ cho ${debt.borrower} thành công!`, 'success');
+        showToast(`Đã trả nợ cho ${personName} thành công!`, 'success');
       } else {
-        showToast(`Đã thu hồi nợ từ ${debt.borrower} thành công!`, 'success');
+        showToast(`Đã thu hồi nợ từ ${personName} thành công!`, 'success');
       }
     } catch (err: any) {
       console.error(err);
       throw new Error(err.message || 'Không thể thu hồi nợ.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // An empty groupName puts the debts back under their own borrower name
+  const setDebtGroup = async (ids: string[], groupName: string) => {
+    setIsLoading(true);
+    try {
+      for (const id of ids) {
+        const updated = await api.updateDebt(id, { groupName });
+        setDebts(prev => prev.map(d => d.id === id ? updated : d));
+      }
+      showToast(groupName ? `Đã gộp vào "${groupName}"!` : 'Đã tách khoản nợ ra riêng!', 'success');
+    } catch (err: any) {
+      console.error(err);
+      throw new Error(err.message || 'Không thể cập nhật nhóm nợ.');
     } finally {
       setIsLoading(false);
     }
@@ -670,7 +708,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateWallet,
         deleteWallet,
         addDebt,
-        repayDebt,
+        repayDebts,
+        setDebtGroup,
         deleteDebt,
         addAsset,
         updateAsset,
