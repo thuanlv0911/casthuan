@@ -375,8 +375,9 @@ export const Wallets: React.FC = () => {
     setIsUpdatingGold(true);
     try {
       const result = await updateGoldPrices();
+      const skipped = result.skipped.length > 0 ? `\n\nChưa cập nhật:\n${result.skipped.join('\n')}` : '';
       if (result.updatedCount > 0) {
-        alert(`Đã cập nhật thành công ${result.updatedCount} tài sản:\n` + result.details.join('\n'));
+        alert(`Đã cập nhật thành công ${result.updatedCount} tài sản:\n` + result.details.join('\n\n') + skipped);
       } else {
         alert('Không tìm thấy tài sản nào phù hợp để cập nhật (Ví dụ: tên tài sản cần chứa chữ "SJC", "Nhẫn tròn", "9999", "24K", "Bạc"...).');
       }

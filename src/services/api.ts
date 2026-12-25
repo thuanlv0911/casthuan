@@ -155,7 +155,7 @@ export const createApi = (viewUserId?: string) => {
     updateAsset: (id: string, data: Partial<Asset>) => call<Asset>('PATCH', `/assets/${id}`, data),
     deleteAsset: (id: string) => call<void>('DELETE', `/assets/${id}`),
     updateGoldPrices: () =>
-      call<{ success: boolean; assets: Asset[]; updatedCount: number; details: string[] }>('POST', '/update-gold-prices'),
+      call<{ assets: Asset[]; updatedCount: number; details: string[]; skipped: string[] }>('POST', '/update-gold-prices'),
 
     // Categories
     getCategories: () => call<Category[]>('GET', '/categories'),

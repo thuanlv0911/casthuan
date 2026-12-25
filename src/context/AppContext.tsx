@@ -38,7 +38,7 @@ interface AppContextType {
   addAsset: (asset: Omit<Asset, 'id'>) => Promise<void>;
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<void>;
   deleteAsset: (id: string) => Promise<void>;
-  updateGoldPrices: () => Promise<{ updatedCount: number; details: string[] }>;
+  updateGoldPrices: () => Promise<{ updatedCount: number; details: string[]; skipped: string[] }>;
   addCategory: (category: Omit<Category, 'id'>) => Promise<void>;
   updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
@@ -649,10 +649,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
     setIsLoading(true);
     try {
       const result = await api.updateGoldPrices();
-      if (result.success && result.assets) {
-        setAssets(result.assets);
-      }
-      return { updatedCount: result.updatedCount, details: result.details };
+      setAssets(result.assets);
+      return result;
     } catch (err: any) {
       console.error(err);
       throw new Error(err.message || 'Không thể cập nhật giá vàng từ website.');

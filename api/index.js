@@ -7,6 +7,7 @@ import {
   publicUser, readDisplayName, readNewPassword, readUsername, requireAdmin, requireUser, resolveOwner,
   startSession, verifyPassword
 } from '../server/auth.js';
+import { fetchGoldPrices, priceAsset } from '../server/gold.js';
 
 dotenv.config({ quiet: true });
 
@@ -219,74 +220,25 @@ addCrudRoutes('/debts', Debt);
 addCrudRoutes('/assets', Asset);
 addCrudRoutes('/categories', Category);
 
-// Auto-update Gold Prices Scraper Endpoint
+const formatVnd = amount => `${amount.toLocaleString('vi-VN')}đ`;
+
+// Values gold and silver assets at today's Bao Tin Manh Hai buying price
 data.post('/update-gold-prices', async (req, res) => {
-  try {
-    console.log('Fetching gold prices from Bao Tin Manh Hai...');
-    const fetchRes = await fetch('https://baotinmanhhai.vn/vi/bang-gia-vang');
-    if (!fetchRes.ok) throw new Error(`HTTP error! status: ${fetchRes.status}`);
-    const html = await fetchRes.text();
-    
-    const rows = html.split('grid items-center gap-1.5 lg:gap-4 odd:bg-white even:bg-soft-almond');
-    const scrapedPrices = [];
-    
-    for (let i = 1; i < rows.length; i++) {
-      const block = rows[i];
-      const nameMatch = block.match(/<h3[^>]*>[\s\S]*?<span[^>]*>([^<]+)<\/span>/);
-      if (!nameMatch) continue;
-      const name = nameMatch[1].trim();
-      const cellRegex = /<div class="flex items-center justify-center lg:justify-end">[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/g;
-      const cells = [];
-      let cellMatch;
-      while ((cellMatch = cellRegex.exec(block)) !== null) {
-        cells.push(cellMatch[1].trim());
-      }
-      const sellVal = cells[0] ? cells[0].replace(/&nbsp;|\s/g, '') : '';
-      const buyVal = cells[1] ? cells[1].replace(/&nbsp;|\s/g, '') : '';
-      scrapedPrices.push({ name, sell: sellVal, buy: buyVal });
+  const [assets, prices] = await Promise.all([Asset.find({ userId: req.ownerId }), fetchGoldPrices()]);
+  const details = [];
+  const skipped = [];
+  for (const asset of assets) {
+    const { price, row, reason } = priceAsset(asset, prices);
+    if (reason) {
+      skipped.push(`${asset.name}: ${reason}`);
+      continue;
     }
-    
-    console.log(`Parsed ${scrapedPrices.length} gold prices.`);
-
-    const assets = await Asset.find({ userId: req.ownerId });
-    let updatedCount = 0;
-    const details = [];
-
-    for (let asset of assets) {
-      let matchedPrice = null;
-      const nameUpper = asset.name.toUpperCase();
-      
-      if (nameUpper.includes('SJC')) {
-        matchedPrice = scrapedPrices.find(p => p.name.toUpperCase().includes('SJC'));
-      } else if (nameUpper.includes('NHẪN TRÒN') || nameUpper.includes('NHAN TRON') || nameUpper.includes('9999') || nameUpper.includes('24K')) {
-        matchedPrice = scrapedPrices.find(p => p.name.toUpperCase().includes('NHẪN TRÒN') || p.name.toUpperCase().includes('9999') || p.name.toUpperCase().includes('24K'));
-      } else if (nameUpper.includes('TRANG SỨC') || nameUpper.includes('TRANG SUC')) {
-        matchedPrice = scrapedPrices.find(p => p.name.toUpperCase().includes('TRANG SỨC'));
-      } else if (nameUpper.includes('BẠC') || nameUpper.includes('BAC')) {
-        matchedPrice = scrapedPrices.find(p => p.name.toUpperCase().includes('BẠC TỨ QUÝ') || p.name.toUpperCase().includes('BẠC'));
-      }
-
-      if (matchedPrice) {
-        const rawPriceStr = matchedPrice.buy || matchedPrice.sell;
-        if (rawPriceStr) {
-          const val = parseInt(rawPriceStr.replace(/\./g, ''), 10);
-          if (!isNaN(val) && val > 0) {
-            const oldVal = asset.valuePerUnit;
-            asset.valuePerUnit = val;
-            await asset.save();
-            updatedCount++;
-            details.push(`${asset.name}: ${oldVal.toLocaleString('vi-VN')}đ -> ${val.toLocaleString('vi-VN')}đ (theo ${matchedPrice.name})`);
-          }
-        }
-      }
-    }
-    
-    const updatedAssets = await Asset.find({ userId: req.ownerId });
-    res.json({ success: true, assets: updatedAssets, updatedCount, details });
-  } catch (err) {
-    console.error('Error updating gold prices:', err);
-    res.status(500).json({ error: err.message });
+    const shopPrices = `tiệm mua vào ${formatVnd(row.buy)}, bán ra ${row.sell ? formatVnd(row.sell) : 'không có'}`;
+    details.push(`${asset.name}: ${formatVnd(asset.valuePerUnit)} -> ${formatVnd(price)} (${row.name}: ${shopPrices})`);
+    asset.valuePerUnit = price;
+    await asset.save();
   }
+  res.json({ assets, updatedCount: details.length, details, skipped });
 });
 
 router.use((req, res) => {
