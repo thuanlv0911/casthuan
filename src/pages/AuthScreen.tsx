@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { authApi } from '../services/api';
 import type { User } from '../services/api';
 import { FormMessage } from '../components/FormMessage';
+import { PasswordInput } from '../components/PasswordInput';
 
 interface AuthScreenProps {
   onLogin: (user: User) => void;
@@ -106,12 +107,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
 
         <div className="form-group">
           <label htmlFor="auth-password">MẬT KHẨU</label>
-          <input
+          <PasswordInput
+            key={mode} // hidden again after switching between login and register
             id="auth-password"
-            type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            className="form-input"
             autoComplete={isRegister ? 'new-password' : 'current-password'}
             placeholder={isRegister ? 'Ít nhất 8 ký tự' : undefined}
             minLength={isRegister ? 8 : undefined}
@@ -124,12 +124,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
           <>
             <div className="form-group">
               <label htmlFor="auth-confirm">NHẬP LẠI MẬT KHẨU</label>
-              <input
+              <PasswordInput
                 id="auth-confirm"
-                type="password"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
-                className="form-input"
                 autoComplete="new-password"
                 maxLength={128}
                 required
