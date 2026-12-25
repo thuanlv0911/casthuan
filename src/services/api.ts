@@ -112,10 +112,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const authApi = {
   // null when nobody is signed in; other failures (network, server) are thrown
   async me(): Promise<User | null> {
-    const res = await fetch('/api/auth/me');
-    if (res.status === 401) return null;
-    if (!res.ok) throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
-    return (await res.json()).user;
+    // The page can load before the server is ready (`npm start` opens both), so keep trying for a while
+    const giveUpAt = Date.now() + 10_000;
+    for (;;) {
+      const res = await fetch('/api/auth/me').catch(() => null);
+      if (res?.status === 401) return null;
+      if (res?.ok) return (await res.json()).user;
+      if (Date.now() >= giveUpAt) throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
   },
   login: (username: string, password: string) =>
     request<{ user: User }>('POST', '/auth/login', { username, password }).then(r => r.user),
