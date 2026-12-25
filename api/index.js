@@ -16,23 +16,39 @@ const app = express();
 if (process.env.VERCEL) app.set('trust proxy', 1);
 app.use(express.json());
 
+// MongoDB connection
+const MONGODB_URI = process.env.MONGODB_URI;
+let connection = null;
+
+// Mongoose does not retry a first connection that failed, so the next call has to start a new one
+function connectDb() {
+  if (!MONGODB_URI) return Promise.reject(new Error('MONGODB_URI is not set.'));
+  connection ??= mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 8000 }).catch(err => {
+    connection = null;
+    throw err;
+  });
+  return connection;
+}
+
+connectDb()
+  .then(() => console.log('Connected to MongoDB'))
+  .catch(err => console.error('MongoDB connection error:', err.message));
+
 // The frontend is always served from the same origin (Vite proxies /api in development), so no CORS
 const router = express.Router();
 app.use('/api', router);
-router.use((req, res, next) => {
+router.use(async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
+  // Vercel freezes the function once it has responded. Even requests that need no data wait here,
+  // otherwise the freeze can cut the connection off halfway and break every later request.
+  try {
+    await connectDb();
+  } catch (err) {
+    console.error('MongoDB connection error:', err.message);
+    throw new HttpError(503, 'Không kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.');
+  }
   next();
 });
-
-// MongoDB connection
-const MONGODB_URI = process.env.MONGODB_URI;
-if (!MONGODB_URI) {
-  console.log('WARNING: MONGODB_URI is not set. Server will start but database operations will fail.');
-} else {
-  mongoose.connect(MONGODB_URI)
-    .then(() => console.log('Connected to MongoDB'))
-    .catch(err => console.error('MongoDB connection error:', err));
-}
 
 const MINUTE = 60 * 1000;
 
