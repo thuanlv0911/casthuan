@@ -18,7 +18,8 @@ export const Wallets: React.FC = () => {
   const {
     wallets, addWallet, updateWallet, deleteWallet, addTransaction,
     debts, addDebt, repayDebts, setDebtGroup, deleteDebt,
-    assets, addAsset, updateAsset, deleteAsset, updateGoldPrices
+    assets, addAsset, updateAsset, deleteAsset, updateGoldPrices,
+    isReadOnly
   } = useApp();
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
 
@@ -497,6 +498,7 @@ export const Wallets: React.FC = () => {
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
+            className="write-action"
             onClick={() => {
               if (wallets.length >= 2) {
                 setTransferFrom(wallets[0].id);
@@ -523,7 +525,8 @@ export const Wallets: React.FC = () => {
             <ArrowRightLeft size={15} /> Chuyển ví
           </button>
           <button
-            onClick={() => setShowAddModal(true)}
+            className="write-action"
+              onClick={() => setShowAddModal(true)}
             style={{
               background: 'var(--primary)',
               border: 'none',
@@ -672,7 +675,7 @@ export const Wallets: React.FC = () => {
               wallets.map(w => (
                 <div
                   key={w.id}
-                  onClick={() => handleOpenTopUp(w)}
+                  onClick={isReadOnly ? undefined : () => handleOpenTopUp(w)}
                   style={{
                     background: `linear-gradient(135deg, ${w.color}dd 0%, ${w.color} 100%)`,
                     borderRadius: '20px',
@@ -863,6 +866,7 @@ export const Wallets: React.FC = () => {
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
               type="button"
+              className="write-action"
               onClick={() => setShowAddAssetModal(true)}
               style={{
                 background: 'var(--primary)',
@@ -886,6 +890,7 @@ export const Wallets: React.FC = () => {
 
             <button
               type="button"
+              className="write-action"
               onClick={handleAutoUpdateGoldPrices}
               disabled={isUpdatingGold}
               style={{
@@ -957,7 +962,8 @@ export const Wallets: React.FC = () => {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
                         type="button"
-                        onClick={() => handleOpenEditAsset(a)}
+                        className="write-action"
+              onClick={() => handleOpenEditAsset(a)}
                         style={{
                           background: 'rgba(255,255,255,0.15)',
                           border: 'none',
@@ -977,6 +983,7 @@ export const Wallets: React.FC = () => {
 
                       <button
                         type="button"
+                        className="write-action card-delete"
                         onClick={() => {
                           if (window.confirm(`Bạn có chắc muốn xóa tài sản "${a.name}"?`)) {
                             deleteAsset(a.id);
@@ -995,7 +1002,6 @@ export const Wallets: React.FC = () => {
                           color: '#fff',
                           transition: 'background 0.2s'
                         }}
-                        className="card-delete"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1172,6 +1178,7 @@ export const Wallets: React.FC = () => {
 
           <button
             type="button"
+            className="write-action"
             onClick={() => {
               setNewDebtType(debtTab);
               setShowAddDebtModal(true);
@@ -1255,7 +1262,8 @@ export const Wallets: React.FC = () => {
                       {!isPaid && isManuallyGrouped(d) && (
                         <button
                           type="button"
-                          onClick={() => handleUngroupDebt(d)}
+                          className="write-action"
+              onClick={() => handleUngroupDebt(d)}
                           style={{
                             alignSelf: 'flex-start',
                             background: 'none',
@@ -1306,7 +1314,8 @@ export const Wallets: React.FC = () => {
                       {!isPaid && (
                         <button
                           type="button"
-                          onClick={() => handleOpenRepayModal(d.borrower, [d])}
+                          className="write-action"
+              onClick={() => handleOpenRepayModal(d.borrower, [d])}
                           style={{
                             background: 'rgba(16, 185, 129, 0.1)',
                             color: '#10b981',
@@ -1349,6 +1358,7 @@ export const Wallets: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        className="write-action"
                         onClick={() => {
                           if (window.confirm('Bạn có chắc chắn muốn xóa khoản nợ này khỏi sổ ghi nợ? Thao tác này sẽ không tạo giao dịch hoàn trả tiền ví.')) {
                             deleteDebt(d.id);
@@ -1447,7 +1457,8 @@ export const Wallets: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleOpenRepayModal(group.name, group.debts)}
+                        className="write-action"
+              onClick={() => handleOpenRepayModal(group.name, group.debts)}
                         style={{
                           background: 'rgba(16, 185, 129, 0.1)',
                           color: '#10b981',
@@ -1482,7 +1493,8 @@ export const Wallets: React.FC = () => {
                 {pendingGroups.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setShowMergeModal(true)}
+                    className="write-action"
+              onClick={() => setShowMergeModal(true)}
                     style={{
                       alignSelf: 'flex-end',
                       background: 'none',

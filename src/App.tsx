@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { BottomNav } from './components/BottomNav';
 import { Dashboard } from './pages/Dashboard';
@@ -7,14 +7,35 @@ import { Wallets } from './pages/Wallets';
 import { Analytics } from './pages/Analytics';
 import { TransactionForm } from './components/TransactionForm';
 import { CategoryManager } from './components/CategoryManager';
-import { AlertCircle, RefreshCw, CheckCircle2, Info } from 'lucide-react';
-import type { Transaction } from './services/api';
+import { AccountModal } from './components/AccountModal';
+import { AdminModal } from './components/AdminModal';
+import { AuthScreen } from './pages/AuthScreen';
+import { AlertCircle, RefreshCw, CheckCircle2, Info, CircleUserRound } from 'lucide-react';
+import { SESSION_EXPIRED_EVENT, adminApi, authApi } from './services/api';
+import type { ManagedUser, Transaction, User } from './services/api';
 
-function AppContent() {
+interface AppContentProps {
+  user: User;
+  onViewUser: (user: User | null) => void;
+  onLogout: () => Promise<void>;
+}
+
+function AppContent({ user, onViewUser, onLogout }: AppContentProps) {
+  const [openPanel, setOpenPanel] = useState<'account' | 'admin' | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-  const { activeTab, error, isLoading, refreshData, toasts } = useApp();
+  const { activeTab, error, isLoading, refreshData, toasts, owner, isReadOnly } = useApp();
+
+  const handleUsersLoaded = useCallback((users: ManagedUser[]) => {
+    setPendingCount(users.filter(u => u.status === 'pending').length);
+  }, []);
+
+  // Lets the admin notice new sign-ups without opening the account list
+  useEffect(() => {
+    if (user.role === 'admin') adminApi.getUsers().then(handleUsersLoaded).catch(console.error);
+  }, [user.role, handleUsersLoaded]);
 
   const handleOpenEdit = (tx: Transaction) => {
     setEditingTransaction(tx);
@@ -65,25 +86,97 @@ function AppContent() {
           <span style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.02em' }}>casthuan</span>
         </div>
 
-        <button 
-          onClick={refreshData}
-          disabled={isLoading}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            padding: '8px',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          className={`refresh-btn ${isLoading ? 'spinning' : ''}`}
-        >
-          <RefreshCw size={16} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <button 
+            onClick={refreshData}
+            aria-label="Làm mới dữ liệu"
+            disabled={isLoading}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              padding: '8px',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            className={`refresh-btn ${isLoading ? 'spinning' : ''}`}
+          >
+            <RefreshCw size={16} />
+          </button>
+          <button
+            onClick={() => setOpenPanel('account')}
+            aria-label={pendingCount > 0 ? `Tài khoản, ${pendingCount} người chờ duyệt` : 'Tài khoản'}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              padding: '8px',
+              display: 'flex',
+              position: 'relative',
+            }}
+          >
+            <CircleUserRound size={20} />
+            {pendingCount > 0 && (
+              <span style={{
+                position: 'absolute',
+                top: '2px',
+                right: '0',
+                minWidth: '16px',
+                height: '16px',
+                padding: '0 4px',
+                borderRadius: '8px',
+                background: 'var(--expense-color)',
+                color: '#fff',
+                fontSize: '10px',
+                fontWeight: 700,
+                lineHeight: '16px',
+              }}>
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        </div>
       </header>
+
+      {isReadOnly && (
+        <div style={{
+          position: 'sticky',
+          top: '60px',
+          zIndex: 70,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          padding: '10px 20px',
+          background: '#3b2f0b',
+          color: '#fcd34d',
+          fontSize: '13px',
+          fontWeight: 600,
+        }}>
+          <span style={{ minWidth: 0, wordBreak: 'break-word' }}>Đang xem dữ liệu của {owner.displayName} (chỉ xem)</span>
+          <button
+            onClick={() => onViewUser(null)}
+            style={{
+              background: '#fcd34d',
+              color: '#3b2f0b',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '6px 12px',
+              fontSize: '13px',
+              fontWeight: 700,
+              fontFamily: 'var(--font-sans)',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Về dữ liệu của tôi
+          </button>
+        </div>
+      )}
 
       {/* Global Error Banner */}
       {error && (
@@ -106,7 +199,7 @@ function AppContent() {
       )}
 
       {/* Main Content Area */}
-      <main style={{ flex: 1, overflowY: 'auto' }}>
+      <main className={isReadOnly ? 'read-only' : undefined} style={{ flex: 1, overflowY: 'auto' }}>
         {activeTab === 'dashboard' && (
           <Dashboard 
             onOpenManageCategories={() => setIsCategoryManagerOpen(true)} 
@@ -130,6 +223,24 @@ function AppContent() {
 
       {/* Category Manager Modal */}
       <CategoryManager isOpen={isCategoryManagerOpen} onClose={() => setIsCategoryManagerOpen(false)} />
+
+      {openPanel === 'account' && (
+        <AccountModal
+          user={user}
+          pendingCount={pendingCount}
+          onClose={() => setOpenPanel(null)}
+          onOpenAdmin={() => setOpenPanel('admin')}
+          onLogout={onLogout}
+        />
+      )}
+      {openPanel === 'admin' && (
+        <AdminModal
+          currentUser={user}
+          onClose={() => setOpenPanel(null)}
+          onViewUser={onViewUser}
+          onUsersLoaded={handleUsersLoaded}
+        />
+      )}
 
       {/* Toast Container */}
       <div 
@@ -213,9 +324,44 @@ function AppContent() {
 }
 
 function App() {
+  // undefined while checking the saved session, null when signed out
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [viewedUser, setViewedUser] = useState<User | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  const signOut = useCallback(() => {
+    setUser(null);
+    setViewedUser(null);
+  }, []);
+
+  useEffect(() => {
+    authApi.me().then(setUser).catch((err: Error) => setStartError(err.message));
+    window.addEventListener(SESSION_EXPIRED_EVENT, signOut);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, signOut);
+  }, [signOut]);
+
+  if (user === undefined) {
+    return (
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', padding: '24px', color: 'var(--text-secondary)', textAlign: 'center' }}>
+        <p>{startError ?? 'Đang tải...'}</p>
+        {startError && <button className="button-secondary" onClick={() => window.location.reload()}>Thử lại</button>}
+      </main>
+    );
+  }
+
+  if (!user) return <AuthScreen onLogin={setUser} />;
+
+  const owner = viewedUser ?? user;
   return (
-    <AppProvider>
-      <AppContent />
+    <AppProvider key={owner.id} owner={owner} isReadOnly={viewedUser !== null}>
+      <AppContent
+        user={user}
+        onViewUser={setViewedUser}
+        onLogout={async () => {
+          await authApi.logout();
+          signOut();
+        }}
+      />
     </AppProvider>
   );
 }

@@ -58,194 +58,109 @@ export interface Debt {
   repayments?: RepaymentRecord[];
 }
 
-const API_BASE = import.meta.env.VITE_API_URL 
-  ? (import.meta.env.VITE_API_URL as string) 
-  : import.meta.env.DEV
-    ? `http://${window.location.hostname}:3001`
-    : '';
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'user';
+  status: 'pending' | 'active' | 'locked';
+  createdAt: string;
+  lastLoginAt?: string;
+}
 
-export const api = {
-  // Wallets
-  async getWallets(): Promise<Wallet[]> {
-    const res = await fetch(`${API_BASE}/wallets`);
-    if (!res.ok) throw new Error('Failed to fetch wallets');
-    return res.json();
-  },
+export interface ManagedUser extends User {
+  stats: { wallets: number; balance: number; transactions: number; debts: number };
+}
 
-  async updateWallet(id: string, data: Partial<Wallet>): Promise<Wallet> {
-    const res = await fetch(`${API_BASE}/wallets/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+// Fired when the server no longer accepts the session, so the app can go back to the login screen
+export const SESSION_EXPIRED_EVENT = 'casthuan:session-expired';
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!res.ok) throw new Error('Failed to update wallet');
-    return res.json();
-  },
+  } catch {
+    throw new Error('Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.');
+  }
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || 'Có lỗi xảy ra, vui lòng thử lại.');
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
 
-  async createWallet(data: Omit<Wallet, 'id'>): Promise<Wallet> {
-    const res = await fetch(`${API_BASE}/wallets`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create wallet');
-    return res.json();
+export const authApi = {
+  // null when nobody is signed in; other failures (network, server) are thrown
+  async me(): Promise<User | null> {
+    const res = await fetch('/api/auth/me');
+    if (res.status === 401) return null;
+    if (!res.ok) throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
+    return (await res.json()).user;
   },
+  login: (username: string, password: string) =>
+    request<{ user: User }>('POST', '/auth/login', { username, password }).then(r => r.user),
+  register: (username: string, displayName: string, password: string) =>
+    request<{ message: string }>('POST', '/auth/register', { username, displayName, password }).then(r => r.message),
+  logout: () => request<void>('POST', '/auth/logout'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('POST', '/auth/password', { currentPassword, newPassword }),
+};
 
-  async deleteWallet(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/wallets/${id}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) throw new Error('Failed to delete wallet');
-  },
+export const adminApi = {
+  getUsers: () => request<ManagedUser[]>('GET', '/admin/users'),
+  setStatus: (id: string, status: 'active' | 'locked') => request<User>('PATCH', `/admin/users/${id}`, { status }),
+  resetPassword: (id: string, password: string) => request<void>('POST', `/admin/users/${id}/password`, { password }),
+  rejectUser: (id: string) => request<void>('DELETE', `/admin/users/${id}`),
+};
 
-  // Transactions
-  async getTransactions(): Promise<Transaction[]> {
-    const res = await fetch(`${API_BASE}/transactions?_sort=date&_order=desc`);
-    if (!res.ok) throw new Error('Failed to fetch transactions');
-    const data = await res.json();
-    // Sort transactions by date desc and id desc (as json-server 1.0 does sorting differently)
-    return data.sort((a: Transaction, b: Transaction) => {
-      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
-      if (dateDiff !== 0) return dateDiff;
-      return b.id.localeCompare(a.id);
-    });
-  },
+// With viewUserId (admins only) every call targets that account, and the server refuses any change to it
+export const createApi = (viewUserId?: string) => {
+  const call = <T>(method: string, path: string, body?: unknown) =>
+    request<T>(method, viewUserId ? `${path}?as=${encodeURIComponent(viewUserId)}` : path, body);
 
-  async createTransaction(data: Omit<Transaction, 'id'>): Promise<Transaction> {
-    const res = await fetch(`${API_BASE}/transactions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create transaction');
-    return res.json();
-  },
+  return {
+    // Wallets
+    getWallets: () => call<Wallet[]>('GET', '/wallets'),
+    createWallet: (data: Omit<Wallet, 'id'>) => call<Wallet>('POST', '/wallets', data),
+    updateWallet: (id: string, data: Partial<Wallet>) => call<Wallet>('PATCH', `/wallets/${id}`, data),
+    deleteWallet: (id: string) => call<void>('DELETE', `/wallets/${id}`),
 
-  async updateTransaction(id: string, data: Omit<Transaction, 'id'>): Promise<Transaction> {
-    const res = await fetch(`${API_BASE}/transactions/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to update transaction');
-    return res.json();
-  },
+    // Transactions, newest first
+    getTransactions: async () => {
+      const data = await call<Transaction[]>('GET', '/transactions');
+      return data.sort((a, b) => {
+        const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+        if (dateDiff !== 0) return dateDiff;
+        return b.id.localeCompare(a.id);
+      });
+    },
+    createTransaction: (data: Omit<Transaction, 'id'>) => call<Transaction>('POST', '/transactions', data),
+    updateTransaction: (id: string, data: Omit<Transaction, 'id'>) => call<Transaction>('PUT', `/transactions/${id}`, data),
+    deleteTransaction: (id: string) => call<void>('DELETE', `/transactions/${id}`),
 
-  async deleteTransaction(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/transactions/${id}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) throw new Error('Failed to delete transaction');
-  },
+    // Debts
+    getDebts: () => call<Debt[]>('GET', '/debts'),
+    createDebt: (data: Omit<Debt, 'id'>) => call<Debt>('POST', '/debts', data),
+    updateDebt: (id: string, data: Partial<Debt>) => call<Debt>('PATCH', `/debts/${id}`, data),
+    deleteDebt: (id: string) => call<void>('DELETE', `/debts/${id}`),
 
-  // Debts
-  async getDebts(): Promise<Debt[]> {
-    const res = await fetch(`${API_BASE}/debts`);
-    if (!res.ok) throw new Error('Failed to fetch debts');
-    return res.json();
-  },
+    // Assets
+    getAssets: () => call<Asset[]>('GET', '/assets'),
+    createAsset: (data: Omit<Asset, 'id'>) => call<Asset>('POST', '/assets', data),
+    updateAsset: (id: string, data: Partial<Asset>) => call<Asset>('PATCH', `/assets/${id}`, data),
+    deleteAsset: (id: string) => call<void>('DELETE', `/assets/${id}`),
+    updateGoldPrices: () =>
+      call<{ success: boolean; assets: Asset[]; updatedCount: number; details: string[] }>('POST', '/update-gold-prices'),
 
-  async createDebt(data: Omit<Debt, 'id'>): Promise<Debt> {
-    const res = await fetch(`${API_BASE}/debts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create debt');
-    return res.json();
-  },
-
-  async updateDebt(id: string, data: Partial<Debt>): Promise<Debt> {
-    const res = await fetch(`${API_BASE}/debts/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to update debt');
-    return res.json();
-  },
-
-  async deleteDebt(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/debts/${id}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) throw new Error('Failed to delete debt');
-  },
-
-  // Assets
-  async getAssets(): Promise<Asset[]> {
-    const res = await fetch(`${API_BASE}/assets`);
-    if (!res.ok) throw new Error('Failed to fetch assets');
-    return res.json();
-  },
-
-  async createAsset(data: Omit<Asset, 'id'>): Promise<Asset> {
-    const res = await fetch(`${API_BASE}/assets`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create asset');
-    return res.json();
-  },
-
-  async updateAsset(id: string, data: Partial<Asset>): Promise<Asset> {
-    const res = await fetch(`${API_BASE}/assets/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to update asset');
-    return res.json();
-  },
-
-  async deleteAsset(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/assets/${id}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) throw new Error('Failed to delete asset');
-  },
-
-  async updateGoldPrices(): Promise<{ success: boolean; assets: Asset[]; updatedCount: number; details: string[] }> {
-    const res = await fetch(`${API_BASE}/api/update-gold-prices`, {
-      method: 'POST',
-    });
-    if (!res.ok) throw new Error('Failed to auto-update gold prices from website');
-    return res.json();
-  },
-
-  // Categories
-  async getCategories(): Promise<Category[]> {
-    const res = await fetch(`${API_BASE}/categories`);
-    if (!res.ok) throw new Error('Failed to fetch categories');
-    return res.json();
-  },
-
-  async createCategory(data: Omit<Category, 'id'>): Promise<Category> {
-    const res = await fetch(`${API_BASE}/categories`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create category');
-    return res.json();
-  },
-
-  async updateCategory(id: string, data: Partial<Category>): Promise<Category> {
-    const res = await fetch(`${API_BASE}/categories/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to update category');
-    return res.json();
-  },
-
-  async deleteCategory(id: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/categories/${id}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) throw new Error('Failed to delete category');
-  },
+    // Categories
+    getCategories: () => call<Category[]>('GET', '/categories'),
+    createCategory: (data: Omit<Category, 'id'>) => call<Category>('POST', '/categories', data),
+    updateCategory: (id: string, data: Partial<Category>) => call<Category>('PATCH', `/categories/${id}`, data),
+    deleteCategory: (id: string) => call<void>('DELETE', `/categories/${id}`),
+  };
 };

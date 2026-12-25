@@ -284,3 +284,14 @@ h1, h2, h3, h4 {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* An admin looking at someone else's data cannot change it (the server enforces this too) */
+.read-only :is(.write-action, .btn-edit, .btn-delete, .card-edit, .card-delete) {
+  display: none !important;
+}

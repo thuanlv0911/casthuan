@@ -7,7 +7,7 @@ interface BottomNavProps {
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) => {
-  const { activeTab, setActiveTab } = useApp();
+  const { activeTab, setActiveTab, isReadOnly } = useApp();
 
   return (
     <nav className="glass-panel" style={{
@@ -74,7 +74,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) =>
       </button>
 
       {/* Floating Plus Button */}
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', position: 'relative' }}>
+      {!isReadOnly && <div style={{ flex: 1, display: 'flex', justifyContent: 'center', position: 'relative' }}>
         <button 
           onClick={onOpenAddTransaction}
           style={{
@@ -97,7 +97,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) =>
         >
           <Plus size={28} strokeWidth={2.5} />
         </button>
-      </div>
+      </div>}
 
       {/* Wallets */}
       <button 

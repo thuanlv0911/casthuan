@@ -1,207 +1,227 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import cors from 'cors';
 import dotenv from 'dotenv';
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
+import { User, Wallet, Transaction, Debt, Asset, Category } from '../server/models.js';
+import {
+  HttpError, assertRateLimit, burnPasswordCheck, clearRateLimit, endAllSessions, endSession, hashPassword,
+  publicUser, readDisplayName, readNewPassword, readUsername, requireAdmin, requireUser, resolveOwner,
+  startSession, verifyPassword
+} from '../server/auth.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const app = express();
-app.use(cors());
+// Vercel puts the real client address in X-Forwarded-For; needed for rate limiting
+if (process.env.VERCEL) app.set('trust proxy', 1);
 app.use(express.json());
+
+// The frontend is always served from the same origin (Vite proxies /api in development), so no CORS
+const router = express.Router();
+app.use('/api', router);
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // MongoDB connection
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI) {
   console.log('WARNING: MONGODB_URI is not set. Server will start but database operations will fail.');
 } else {
-  // Connect to MongoDB
   mongoose.connect(MONGODB_URI)
-    .then(() => {
-      console.log('Connected to MongoDB Atlas');
-      seedDatabase(); // Seed if database is empty
-    })
-    .catch(err => {
-      console.error('MongoDB connection error:', err);
-    });
+    .then(() => console.log('Connected to MongoDB'))
+    .catch(err => console.error('MongoDB connection error:', err));
 }
 
-// Define Schemas
-const Wallet = mongoose.model('Wallet', new mongoose.Schema({
-  id: { type: String, default: () => crypto.randomUUID(), unique: true },
-  name: { type: String, required: true },
-  type: { type: String, required: true },
-  balance: { type: Number, required: true },
-  color: { type: String, required: true },
-  order: { type: Number, default: 0 }
-}, { timestamps: true }));
+const MINUTE = 60 * 1000;
 
-const Transaction = mongoose.model('Transaction', new mongoose.Schema({
-  id: { type: String, default: () => crypto.randomUUID(), unique: true },
-  type: { type: String, required: true },
-  amount: { type: Number, required: true },
-  category: { type: String, required: true },
-  walletId: { type: String, required: true },
-  destinationWalletId: { type: String },
-  date: { type: String, required: true },
-  description: { type: String }
-}, { timestamps: true }));
+const DEFAULT_CATEGORIES = [
+  ...['Ăn uống', 'Mua sắm', 'Tiền nhà', 'Xăng xe', 'Sức khỏe', 'Giải trí', 'Học tập', 'Nợ', 'Khác'].map(name => ({ name, type: 'expense' })),
+  ...['Lương', 'Freelance', 'Được tặng', 'Đầu tư', 'Nợ', 'Khác'].map(name => ({ name, type: 'income' }))
+];
 
-const Debt = mongoose.model('Debt', new mongoose.Schema({
-  id: { type: String, default: () => crypto.randomUUID(), unique: true },
-  borrower: { type: String, required: true },
-  groupName: { type: String },
-  amount: { type: Number, required: true },
-  originalAmount: { type: Number },
-  walletId: { type: String, required: true },
-  date: { type: String, required: true },
-  description: { type: String },
-  status: { type: String, default: 'pending' },
-  type: { type: String, required: true, default: 'loan' },
-  repayments: [{
-    id: String,
-    amount: Number,
-    date: String,
-    walletId: String
-  }]
-}, { timestamps: true }));
+// --- Accounts ---
 
-const Asset = mongoose.model('Asset', new mongoose.Schema({
-  id: { type: String, default: () => crypto.randomUUID(), unique: true },
-  name: { type: String, required: true },
-  unit: { type: String, required: true },
-  quantity: { type: Number, required: true },
-  valuePerUnit: { type: Number, required: true },
-  purchasePricePerUnit: { type: Number, required: true },
-  date: { type: String, required: true },
-  description: { type: String },
-  color: { type: String, required: true }
-}, { timestamps: true }));
+router.post('/auth/register', async (req, res) => {
+  const { username, displayName, password } = req.body ?? {};
+  const account = {
+    username: readUsername(username),
+    displayName: readDisplayName(displayName),
+    password: readNewPassword(password)
+  };
+  await assertRateLimit(`register:${req.ip}`, 5, 60 * MINUTE);
 
-const Category = mongoose.model('Category', new mongoose.Schema({
-  id: { type: String, default: () => crypto.randomUUID(), unique: true },
-  name: { type: String, required: true },
-  type: { type: String, required: true },
-  icon: { type: String }
-}, { timestamps: true }));
-
-// Seeding function (reads db.json and uploads data if MongoDB collection is empty)
-async function seedDatabase() {
+  if (await User.exists({ username: account.username })) throw new HttpError(409, 'Tên đăng nhập đã có người dùng.');
   try {
-    const dbPath = path.resolve('db.json');
-    if (!fs.existsSync(dbPath)) return;
-    const rawData = fs.readFileSync(dbPath, 'utf8');
-    const localData = JSON.parse(rawData);
-
-    // Seed Wallets
-    if ((await Wallet.countDocuments()) === 0 && localData.wallets) {
-      console.log('Seeding wallets...');
-      await Wallet.insertMany(localData.wallets);
-    }
-    // Seed Transactions
-    if ((await Transaction.countDocuments()) === 0 && localData.transactions) {
-      console.log('Seeding transactions...');
-      await Transaction.insertMany(localData.transactions);
-    }
-    // Seed Debts
-    if ((await Debt.countDocuments()) === 0 && localData.debts) {
-      console.log('Seeding debts...');
-      await Debt.insertMany(localData.debts);
-    }
-    // Seed Assets
-    if ((await Asset.countDocuments()) === 0 && localData.assets) {
-      console.log('Seeding assets...');
-      await Asset.insertMany(localData.assets);
-    }
-    // Seed Categories
-    if ((await Category.countDocuments()) === 0 && localData.categories) {
-      console.log('Seeding categories...');
-      await Category.insertMany(localData.categories);
-    }
-    console.log('Database seeding/migration check complete.');
+    // Role and status are never taken from the request
+    await User.create({
+      username: account.username,
+      displayName: account.displayName,
+      passwordHash: await hashPassword(account.password),
+      role: 'user',
+      status: 'pending'
+    });
   } catch (err) {
-    console.error('Error seeding/migrating data from db.json:', err);
+    if (err.code === 11000) throw new HttpError(409, 'Tên đăng nhập đã có người dùng.');
+    throw err;
   }
+  res.status(201).json({ message: 'Đăng ký thành công. Bạn có thể đăng nhập sau khi quản trị viên duyệt.' });
+});
+
+router.post('/auth/login', async (req, res) => {
+  const { username: rawUsername, password } = req.body ?? {};
+  const username = typeof rawUsername === 'string' ? rawUsername.trim().toLowerCase().slice(0, 100) : '';
+  if (!username || typeof password !== 'string' || !password || password.length > 128) {
+    throw new HttpError(400, 'Vui lòng nhập tên đăng nhập và mật khẩu.');
+  }
+  const limitKey = `login:${req.ip}:${username}`;
+  await assertRateLimit(`login:${req.ip}`, 50, 15 * MINUTE);
+  await assertRateLimit(limitKey, 10, 15 * MINUTE);
+
+  const user = await User.findOne({ username });
+  if (!user) await burnPasswordCheck(password);
+  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    throw new HttpError(401, 'Sai tên đăng nhập hoặc mật khẩu.');
+  }
+  if (user.status === 'pending') throw new HttpError(403, 'Tài khoản đang chờ quản trị viên duyệt.');
+  if (user.status !== 'active') throw new HttpError(403, 'Tài khoản đã bị khóa.');
+
+  await clearRateLimit(limitKey);
+  user.lastLoginAt = new Date();
+  await user.save();
+  await startSession(res, user);
+  res.json({ user: publicUser(user) });
+});
+
+router.post('/auth/logout', async (req, res) => {
+  await endSession(req, res);
+  res.sendStatus(204);
+});
+
+router.get('/auth/me', requireUser, (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+router.post('/auth/password', requireUser, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  await assertRateLimit(`password:${req.user.id}`, 10, 15 * MINUTE);
+  if (typeof currentPassword !== 'string' || !(await verifyPassword(currentPassword.slice(0, 128), req.user.passwordHash))) {
+    throw new HttpError(400, 'Mật khẩu hiện tại không đúng.');
+  }
+  req.user.passwordHash = await hashPassword(readNewPassword(newPassword));
+  await req.user.save();
+  // Sign out everywhere, then keep this device signed in
+  await endAllSessions(req.user.id);
+  await startSession(res, req.user);
+  res.sendStatus(204);
+});
+
+// --- Admin ---
+
+const admin = express.Router();
+router.use('/admin', requireUser, requireAdmin, admin);
+
+admin.get('/users', async (req, res) => {
+  const perUser = (Model, extra = {}) => Model.aggregate([
+    { $match: { userId: { $type: 'string' } } },
+    { $group: { _id: '$userId', count: { $sum: 1 }, ...extra } }
+  ]).then(rows => new Map(rows.map(r => [r._id, r])));
+  const [users, wallets, transactions, debts] = await Promise.all([
+    User.find().sort({ createdAt: 1 }),
+    perUser(Wallet, { balance: { $sum: '$balance' } }),
+    perUser(Transaction),
+    perUser(Debt)
+  ]);
+  res.json(users.map(u => ({
+    ...publicUser(u),
+    stats: {
+      wallets: wallets.get(u.id)?.count ?? 0,
+      balance: wallets.get(u.id)?.balance ?? 0,
+      transactions: transactions.get(u.id)?.count ?? 0,
+      debts: debts.get(u.id)?.count ?? 0
+    }
+  })));
+});
+
+// Admin accounts are managed only with scripts/create-admin.js
+async function findManagedUser(id) {
+  const user = await User.findOne({ id });
+  if (!user) throw new HttpError(404, 'Không tìm thấy tài khoản.');
+  if (user.role === 'admin') throw new HttpError(403, 'Không thể thay đổi tài khoản quản trị viên ở đây.');
+  return user;
 }
 
-// REST API Endpoints
-
-// Wallets
-app.get('/wallets', async (req, res) => {
-  try { res.json(await Wallet.find()); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.post('/wallets', async (req, res) => {
-  try { res.status(201).json(await Wallet.create(req.body)); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.patch('/wallets/:id', async (req, res) => {
-  try { res.json(await Wallet.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.delete('/wallets/:id', async (req, res) => {
-  try { await Wallet.deleteOne({ id: req.params.id }); res.sendStatus(204); } catch (err) { res.status(500).json({ error: err.message }); }
+admin.patch('/users/:id', async (req, res) => {
+  const status = req.body?.status;
+  if (status !== 'active' && status !== 'locked') throw new HttpError(400, 'Trạng thái không hợp lệ.');
+  const user = await findManagedUser(req.params.id);
+  if (status === 'active' && !(await Category.exists({ userId: user.id }))) {
+    await Category.insertMany(DEFAULT_CATEGORIES.map(c => ({ ...c, userId: user.id })));
+  }
+  user.status = status;
+  await user.save();
+  if (status === 'locked') await endAllSessions(user.id);
+  res.json(publicUser(user));
 });
 
-// Transactions
-app.get('/transactions', async (req, res) => {
-  try { res.json(await Transaction.find()); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.post('/transactions', async (req, res) => {
-  try { res.status(201).json(await Transaction.create(req.body)); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.put('/transactions/:id', async (req, res) => {
-  try { res.json(await Transaction.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.delete('/transactions/:id', async (req, res) => {
-  try { await Transaction.deleteOne({ id: req.params.id }); res.sendStatus(204); } catch (err) { res.status(500).json({ error: err.message }); }
+// There is no email recovery, so a forgotten password is reset here
+admin.post('/users/:id/password', async (req, res) => {
+  const user = await findManagedUser(req.params.id);
+  user.passwordHash = await hashPassword(readNewPassword(req.body?.password));
+  await user.save();
+  await endAllSessions(user.id);
+  res.sendStatus(204);
 });
 
-// Debts
-app.get('/debts', async (req, res) => {
-  try { res.json(await Debt.find()); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.post('/debts', async (req, res) => {
-  try { res.status(201).json(await Debt.create(req.body)); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.patch('/debts/:id', async (req, res) => {
-  try { res.json(await Debt.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.delete('/debts/:id', async (req, res) => {
-  try { await Debt.deleteOne({ id: req.params.id }); res.sendStatus(204); } catch (err) { res.status(500).json({ error: err.message }); }
+// Only sign-ups that were never approved can be removed, so no financial data is ever deleted here
+admin.delete('/users/:id', async (req, res) => {
+  const user = await findManagedUser(req.params.id);
+  if (user.status !== 'pending') throw new HttpError(400, 'Chỉ có thể từ chối tài khoản đang chờ duyệt.');
+  await User.deleteOne({ id: user.id, status: 'pending' });
+  res.sendStatus(204);
 });
 
-// Assets
-app.get('/assets', async (req, res) => {
-  try { res.json(await Asset.find()); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.post('/assets', async (req, res) => {
-  try { res.status(201).json(await Asset.create(req.body)); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.patch('/assets/:id', async (req, res) => {
-  try { res.json(await Asset.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.delete('/assets/:id', async (req, res) => {
-  try { await Asset.deleteOne({ id: req.params.id }); res.sendStatus(204); } catch (err) { res.status(500).json({ error: err.message }); }
-});
+// --- Financial data: every query is limited to req.ownerId ---
 
-// Categories
-app.get('/categories', async (req, res) => {
-  try { res.json(await Category.find()); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.post('/categories', async (req, res) => {
-  try { res.status(201).json(await Category.create(req.body)); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.patch('/categories/:id', async (req, res) => {
-  try { res.json(await Category.findOneAndUpdate({ id: req.params.id }, req.body, { new: true })); } catch (err) { res.status(500).json({ error: err.message }); }
-});
-app.delete('/categories/:id', async (req, res) => {
-  try { await Category.deleteOne({ id: req.params.id }); res.sendStatus(204); } catch (err) { res.status(500).json({ error: err.message }); }
-});
+const data = express.Router();
+router.use(requireUser, resolveOwner, data);
+
+const PROTECTED_FIELDS = new Set(['_id', '__v', 'id', 'userId', 'createdAt', 'updatedAt']);
+
+function addCrudRoutes(path, Model) {
+  const fields = Object.keys(Model.schema.paths).filter(f => !PROTECTED_FIELDS.has(f));
+  // Copies known fields only, which also drops Mongo operators such as $set
+  const pick = body => Object.fromEntries(fields.filter(f => Object.hasOwn(body ?? {}, f)).map(f => [f, body[f]]));
+
+  data.get(path, async (req, res) => {
+    res.json(await Model.find({ userId: req.ownerId }));
+  });
+  data.post(path, async (req, res) => {
+    res.status(201).json(await Model.create({ ...pick(req.body), userId: req.ownerId }));
+  });
+  const update = async (req, res) => {
+    const doc = await Model.findOneAndUpdate(
+      { id: req.params.id, userId: req.ownerId }, { $set: pick(req.body) }, { returnDocument: 'after', runValidators: true }
+    );
+    if (!doc) throw new HttpError(404, 'Không tìm thấy dữ liệu.');
+    res.json(doc);
+  };
+  data.route(`${path}/:id`).patch(update).put(update).delete(async (req, res) => {
+    const { deletedCount } = await Model.deleteOne({ id: req.params.id, userId: req.ownerId });
+    if (!deletedCount) throw new HttpError(404, 'Không tìm thấy dữ liệu.');
+    res.sendStatus(204);
+  });
+}
+
+addCrudRoutes('/wallets', Wallet);
+addCrudRoutes('/transactions', Transaction);
+addCrudRoutes('/debts', Debt);
+addCrudRoutes('/assets', Asset);
+addCrudRoutes('/categories', Category);
 
 // Auto-update Gold Prices Scraper Endpoint
-app.post('/api/update-gold-prices', async (req, res) => {
+data.post('/update-gold-prices', async (req, res) => {
   try {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
     console.log('Fetching gold prices from Bao Tin Manh Hai...');
     const fetchRes = await fetch('https://baotinmanhhai.vn/vi/bang-gia-vang');
     if (!fetchRes.ok) throw new Error(`HTTP error! status: ${fetchRes.status}`);
@@ -228,7 +248,7 @@ app.post('/api/update-gold-prices', async (req, res) => {
     
     console.log(`Parsed ${scrapedPrices.length} gold prices.`);
 
-    const assets = await Asset.find();
+    const assets = await Asset.find({ userId: req.ownerId });
     let updatedCount = 0;
     const details = [];
 
@@ -261,12 +281,26 @@ app.post('/api/update-gold-prices', async (req, res) => {
       }
     }
     
-    const updatedAssets = await Asset.find();
+    const updatedAssets = await Asset.find({ userId: req.ownerId });
     res.json({ success: true, assets: updatedAssets, updatedCount, details });
   } catch (err) {
     console.error('Error updating gold prices:', err);
     res.status(500).json({ error: err.message });
   }
+});
+
+router.use((req, res) => {
+  res.status(404).json({ error: 'Không tìm thấy.' });
+});
+
+// Express recognises an error handler by its four parameters
+app.use((err, req, res, next) => {
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
+  }
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: err instanceof HttpError ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.' });
 });
 
 const PORT = process.env.PORT || 3001;

@@ -11,7 +11,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, onOpenEdit }) => {
-  const { wallets, transactions, isLoading, setActiveTab } = useApp();
+  const { wallets, transactions, isLoading, setActiveTab, owner, isReadOnly } = useApp();
 
   // Get current month details dynamically
   const currentMonthYear = useMemo(() => {
@@ -25,9 +25,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
 
   // Compute stats
   const stats = useMemo(() => {
-    // Only count TPBank and Tiền lẻ (Nhỏ) in Dashboard Total Balance
-    let totalBalance = wallets
+    // The admin only wants TPBank and Tiền lẻ (Nhỏ) in this total; other accounts count every wallet
+    const totalBalance = wallets
       .filter(w => 
+        owner.role !== 'admin' ||
         w.name.toLowerCase().includes('tpbank') || 
         w.name.toLowerCase().includes('lẻ') || 
         w.name.toLowerCase().includes('nhỏ')
@@ -55,7 +56,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
       monthlyExpense,
       netSavings: monthlyIncome - monthlyExpense
     };
-  }, [wallets, transactions, currentMonthYear]);
+  }, [wallets, transactions, currentMonthYear, owner.role]);
 
   // Group current month expenses by category for a breakdown list
   const categoryBreakdown = useMemo(() => {
@@ -94,9 +95,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>Xin chào!</span>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>Ví của Thuận</h2>
+          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>Ví của {owner.displayName}</h2>
         </div>
-        <button
+        {!isReadOnly && <button
           onClick={onOpenManageCategories}
           style={{
             background: 'rgba(99, 102, 241, 0.15)',
@@ -113,7 +114,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
           }}
         >
           <Folder size={15} /> Hạng mục
-        </button>
+        </button>}
       </div>
 
       {/* Net Worth Dashboard Card */}
