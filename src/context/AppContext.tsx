@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../services/api';
 import type { Wallet, Transaction, Debt, Asset, Category } from '../services/api';
+import { assertSufficientBalance, getBalanceChanges, revertBalanceChanges } from '../utils/balance';
 
 export interface Toast {
   id: string;
@@ -115,6 +116,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addTransaction = async (txData: Omit<Transaction, 'id'>) => {
     setIsLoading(true);
     try {
+      assertSufficientBalance(wallets, getBalanceChanges(txData));
+
       // 1. Create transaction on server
       const newTx = await api.createTransaction(txData);
       // Add delay for json-server file system write
@@ -188,6 +191,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const txToDelete = transactions.find(t => t.id === id);
       if (!txToDelete) return;
 
+      assertSufficientBalance(wallets, revertBalanceChanges(getBalanceChanges(txToDelete)));
+
       // 1. Delete on server
       await api.deleteTransaction(id);
       // Add delay for json-server file system write
@@ -249,6 +254,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const oldTx = transactions.find(t => t.id === id);
       if (!oldTx) return;
+
+      assertSufficientBalance(wallets, [
+        ...revertBalanceChanges(getBalanceChanges(oldTx)),
+        ...getBalanceChanges(txData),
+      ]);
 
       // 1. Revert old transaction balances
       const tempWallets = wallets.map(w => ({ ...w }));
@@ -370,6 +380,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addDebt = async (debtData: Omit<Debt, 'id'>) => {
     setIsLoading(true);
     try {
+      // Lending takes money out of the wallet ('none' matches no wallet, so it is skipped)
+      if (debtData.type === 'loan') {
+        assertSufficientBalance(wallets, [{ walletId: debtData.walletId, delta: -debtData.amount }]);
+      }
+
       const dataToSave = {
         ...debtData,
         originalAmount: debtData.originalAmount ?? debtData.amount,
@@ -433,6 +448,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const debt = debts.find(d => d.id === id);
       if (!debt) throw new Error('Không tìm thấy khoản nợ.');
+
+      // Paying back what I borrowed takes money out of the wallet
+      if (debt.type === 'borrow') {
+        assertSufficientBalance(wallets, [{ walletId: destWalletId, delta: -amountToRepay }]);
+      }
 
       const newRemainingDebt = debt.amount - amountToRepay;
       const todayStr = new Date().toISOString().split('T')[0];

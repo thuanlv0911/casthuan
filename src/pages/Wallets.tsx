@@ -146,14 +146,6 @@ export const Wallets: React.FC = () => {
       return;
     }
 
-    // Verify balance
-    const sourceWallet = wallets.find(w => w.id === transferFrom);
-    if (sourceWallet && sourceWallet.balance < parsedAmount) {
-      if (!window.confirm('Số dư ví hiện tại không đủ. Bạn vẫn muốn tiếp tục chuyển khoản?')) {
-        return;
-      }
-    }
-
     setIsSubmitting(true);
     try {
       await addTransaction({
@@ -240,7 +232,11 @@ export const Wallets: React.FC = () => {
     e.preventDefault();
     if (!editingWallet || !editWalletName.trim()) return;
 
-    const parsedBalance = parseFloat(editWalletBalance.replace(/[^0-9]/g, '')) || 0;
+    // The input drops the minus sign, so keep the stored balance unless it was edited
+    const isBalanceEdited = editWalletBalance !== new Intl.NumberFormat('vi-VN').format(editingWallet.balance);
+    const parsedBalance = isBalanceEdited
+      ? parseFloat(editWalletBalance.replace(/[^0-9]/g, '')) || 0
+      : editingWallet.balance;
     setIsSubmitting(true);
     try {
       await updateWallet(editingWallet.id, {
