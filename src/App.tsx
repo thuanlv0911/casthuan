@@ -73,11 +73,11 @@ function AppContent({ user, onViewUser, onLogout }: AppContentProps) {
             width: '32px',
             height: '32px',
             borderRadius: '8px',
-            background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
+            background: 'linear-gradient(135deg, var(--primary-fill) 0%, var(--primary-hover) 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#fff',
+            color: 'var(--on-primary)',
             fontWeight: 800,
             fontSize: '16px'
           }}>
@@ -267,15 +267,15 @@ function AppContent({ user, onViewUser, onLogout }: AppContentProps) {
                 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
                 : toast.type === 'error' 
                 ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' 
-                : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                : 'linear-gradient(135deg, var(--primary-fill) 0%, var(--primary-hover) 100%)',
               borderRadius: '12px',
               padding: '12px 16px',
               boxShadow: toast.type === 'success'
                 ? '0 10px 20px rgba(16, 185, 129, 0.3)'
                 : toast.type === 'error'
                 ? '0 10px 20px rgba(239, 68, 68, 0.3)'
-                : '0 10px 20px rgba(99, 102, 241, 0.3)',
-              color: '#ffffff',
+                : '0 10px 20px var(--primary-shadow)',
+              color: toast.type === 'info' ? 'var(--on-primary)' : '#ffffff',
               fontSize: '13px',
               fontWeight: 600,
               display: 'flex',
@@ -284,17 +284,17 @@ function AppContent({ user, onViewUser, onLogout }: AppContentProps) {
               animation: 'toastSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
             }}
           >
-            {toast.type === 'success' && <CheckCircle2 size={16} color="#ffffff" style={{ flexShrink: 0 }} />}
-            {toast.type === 'error' && <AlertCircle size={16} color="#ffffff" style={{ flexShrink: 0 }} />}
-            {toast.type === 'info' && <Info size={16} color="#ffffff" style={{ flexShrink: 0 }} />}
-            <span style={{ flex: 1, color: '#ffffff', fontWeight: 500 }}>{toast.message}</span>
+            {toast.type === 'success' && <CheckCircle2 size={16} style={{ flexShrink: 0 }} />}
+            {toast.type === 'error' && <AlertCircle size={16} style={{ flexShrink: 0 }} />}
+            {toast.type === 'info' && <Info size={16} style={{ flexShrink: 0 }} />}
+            <span style={{ flex: 1, fontWeight: 500 }}>{toast.message}</span>
           </div>
         ))}
       </div>
 
       <style>{`
         .refresh-btn:active {
-          background: rgba(255, 255, 255, 0.05);
+          background: rgb(var(--overlay) / 0.05);
         }
         .spinning {
           animation: spin 1s linear infinite;

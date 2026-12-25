@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { LogOut, Users, X } from 'lucide-react';
+import { LogOut, Palette, Users, X } from 'lucide-react';
 import { authApi } from '../services/api';
 import type { User } from '../services/api';
+import { AppearancePicker } from './AppearancePicker';
 import { FormMessage } from './FormMessage';
 
 interface AccountModalProps {
@@ -13,6 +14,7 @@ interface AccountModalProps {
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({ user, pendingCount, onClose, onOpenAdmin, onLogout }) => {
+  const [isChoosingTheme, setIsChoosingTheme] = useState<boolean>(false);
   const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
   const [currentPassword, setCurrentPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
@@ -65,7 +67,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({ user, pendingCount, 
 
         {message && <FormMessage type={message.type}>{message.text}</FormMessage>}
 
-        {isChangingPassword ? (
+        {isChoosingTheme ? (
+          <>
+            <AppearancePicker />
+            <button type="button" className="button-secondary" style={{ width: '100%' }} onClick={() => setIsChoosingTheme(false)}>
+              Quay lại
+            </button>
+          </>
+        ) : isChangingPassword ? (
           <form onSubmit={handleChangePassword}>
             <input type="text" value={user.username} autoComplete="username" readOnly hidden />
             {([
@@ -104,6 +113,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({ user, pendingCount, 
                 <Users size={16} /> Quản lý tài khoản{pendingCount > 0 && ` (${pendingCount} chờ duyệt)`}
               </button>
             )}
+            <button type="button" className="button-secondary" onClick={() => { setIsChoosingTheme(true); setMessage(null); }}>
+              <Palette size={16} /> Giao diện và màu sắc
+            </button>
             <button type="button" className="button-secondary" onClick={() => { setIsChangingPassword(true); setMessage(null); }}>
               Đổi mật khẩu
             </button>

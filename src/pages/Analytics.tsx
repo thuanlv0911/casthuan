@@ -232,11 +232,11 @@ export const Analytics: React.FC = () => {
               {monthlyStats.expenseRatio.toFixed(0)}%
             </span>
           </div>
-          <div style={{ height: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '4px', overflow: 'hidden' }}>
+          <div style={{ height: '8px', background: 'rgb(var(--overlay) / 0.05)', borderRadius: '4px', overflow: 'hidden' }}>
             <div style={{
               width: `${Math.min(monthlyStats.expenseRatio, 100)}%`,
               height: '100%',
-              background: monthlyStats.expenseRatio > 80 ? 'var(--expense-color)' : 'var(--primary)',
+              background: monthlyStats.expenseRatio > 80 ? 'var(--expense-color)' : 'var(--primary-fill)',
               borderRadius: '4px'
             }}></div>
           </div>
@@ -245,7 +245,7 @@ export const Analytics: React.FC = () => {
         {/* Inflow vs Outflow grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           
-          <div style={{ background: 'rgba(255,255,255,0.02)', padding: '14px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.03)' }}>
+          <div style={{ background: 'rgb(var(--overlay) / 0.02)', padding: '14px', borderRadius: '16px', border: '1px solid rgb(var(--overlay) / 0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: '6px' }}>
               <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'var(--income-bg)', color: 'var(--income-color)', display: 'flex' }}>
                 <TrendingUp size={10} style={{ margin: 'auto' }} />
@@ -257,7 +257,7 @@ export const Analytics: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ background: 'rgba(255,255,255,0.02)', padding: '14px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.03)' }}>
+          <div style={{ background: 'rgb(var(--overlay) / 0.02)', padding: '14px', borderRadius: '16px', border: '1px solid rgb(var(--overlay) / 0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: '6px' }}>
               <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'var(--expense-bg)', color: 'var(--expense-color)', display: 'flex' }}>
                 <TrendingDown size={10} style={{ margin: 'auto' }} />
@@ -277,7 +277,7 @@ export const Analytics: React.FC = () => {
           justifyContent: 'space-between', 
           alignItems: 'center', 
           paddingTop: '12px', 
-          borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+          borderTop: '1px solid rgb(var(--overlay) / 0.05)',
           fontSize: '14px',
           fontWeight: 600
         }}>
@@ -308,7 +308,7 @@ export const Analytics: React.FC = () => {
                     <span style={{ color: 'var(--text-secondary)' }}>{formatCurrency(item.value)} <strong style={{ color: 'var(--primary)', marginLeft: '6px' }}>{ratio.toFixed(0)}%</strong></span>
                   </div>
                   {/* Progress bar */}
-                  <div style={{ height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '6px', background: 'rgb(var(--overlay) / 0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                     <div style={{
                       width: `${ratio}%`,
                       height: '100%',
@@ -338,7 +338,7 @@ export const Analytics: React.FC = () => {
                     <span style={{ color: 'var(--text-secondary)' }}>{formatCurrency(item.value)} <strong style={{ color: 'var(--income-color)', marginLeft: '6px' }}>{ratio.toFixed(0)}%</strong></span>
                   </div>
                   {/* Progress bar */}
-                  <div style={{ height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '6px', background: 'rgb(var(--overlay) / 0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                     <div style={{
                       width: `${ratio}%`,
                       height: '100%',

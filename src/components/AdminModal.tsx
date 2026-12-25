@@ -13,7 +13,7 @@ interface AdminModalProps {
 }
 
 const STATUS: Record<User['status'], { label: string; color: string; order: number }> = {
-  pending: { label: 'Chờ duyệt', color: '#f59e0b', order: 0 },
+  pending: { label: 'Chờ duyệt', color: 'var(--warning)', order: 0 },
   active: { label: 'Đang hoạt động', color: 'var(--income-color)', order: 1 },
   locked: { label: 'Đã khóa', color: 'var(--expense-color)', order: 2 },
 };

@@ -57,11 +57,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
           width: '40px',
           height: '40px',
           borderRadius: '10px',
-          background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
+          background: 'linear-gradient(135deg, var(--primary-fill) 0%, var(--primary-hover) 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#fff',
+          color: 'var(--on-primary)',
           fontWeight: 800,
           fontSize: '20px'
         }}>

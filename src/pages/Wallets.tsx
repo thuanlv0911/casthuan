@@ -509,7 +509,7 @@ export const Wallets: React.FC = () => {
               }
             }}
             style={{
-              background: 'rgba(255, 255, 255, 0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               border: '1px solid var(--card-border)',
               color: 'var(--text-primary)',
               padding: '10px 12px',
@@ -528,9 +528,9 @@ export const Wallets: React.FC = () => {
             className="write-action"
               onClick={() => setShowAddModal(true)}
             style={{
-              background: 'var(--primary)',
+              background: 'var(--primary-fill)',
               border: 'none',
-              color: '#fff',
+              color: 'var(--on-primary)',
               padding: '10px 12px',
               borderRadius: '12px',
               fontSize: '13px',
@@ -550,7 +550,7 @@ export const Wallets: React.FC = () => {
       {/* Sub Tab Navigation */}
       <div style={{
         display: 'flex',
-        background: 'rgba(255, 255, 255, 0.05)',
+        background: 'rgb(var(--overlay) / 0.05)',
         borderRadius: '12px',
         padding: '4px',
         gap: '4px',
@@ -562,9 +562,9 @@ export const Wallets: React.FC = () => {
           onClick={() => setSubTab('wallets')}
           style={{
             flex: 1,
-            background: subTab === 'wallets' ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+            background: subTab === 'wallets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
-            color: '#fff',
+            color: 'var(--text-primary)',
             padding: '8px 4px',
             borderRadius: '8px',
             fontSize: '12px',
@@ -581,9 +581,9 @@ export const Wallets: React.FC = () => {
           onClick={() => setSubTab('assets')}
           style={{
             flex: 1,
-            background: subTab === 'assets' ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+            background: subTab === 'assets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
-            color: '#fff',
+            color: 'var(--text-primary)',
             padding: '8px 4px',
             borderRadius: '8px',
             fontSize: '12px',
@@ -600,9 +600,9 @@ export const Wallets: React.FC = () => {
           onClick={() => setSubTab('debts')}
           style={{
             flex: 1,
-            background: subTab === 'debts' ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+            background: subTab === 'debts' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
-            color: '#fff',
+            color: 'var(--text-primary)',
             padding: '8px 4px',
             borderRadius: '8px',
             fontSize: '12px',
@@ -639,27 +639,27 @@ export const Wallets: React.FC = () => {
             gridTemplateColumns: 'repeat(2, 1fr)',
             gap: '10px',
           }}>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>💵 TIỀN LẺ (NHỎ)</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tienLeNhoTotal)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 TPBANK</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tpbankTotal)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 MBBANK</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(mbbankTotal)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 TECHCOMBANK</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(techcomTotal)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>📱 MOMO & VNPAY</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(momoVnpayTotal)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>💵 TIỀN MẶT LỚN</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tienMatLonTotal)}</span>
             </div>
@@ -869,9 +869,9 @@ export const Wallets: React.FC = () => {
               className="write-action"
               onClick={() => setShowAddAssetModal(true)}
               style={{
-                background: 'var(--primary)',
+                background: 'var(--primary-fill)',
                 border: 'none',
-                color: '#fff',
+                color: 'var(--on-primary)',
                 padding: '12px',
                 borderRadius: '12px',
                 fontSize: '13px',
@@ -896,7 +896,7 @@ export const Wallets: React.FC = () => {
               style={{
                 background: 'rgba(234, 179, 8, 0.1)',
                 border: '1px solid rgba(234, 179, 8, 0.3)',
-                color: '#eab308',
+                color: 'var(--gold)',
                 padding: '12px',
                 borderRadius: '12px',
                 fontSize: '13px',
@@ -1097,7 +1097,7 @@ export const Wallets: React.FC = () => {
           {/* Sub-tab: Loan vs Borrow */}
           <div style={{
             display: 'flex',
-            background: 'rgba(255, 255, 255, 0.05)',
+            background: 'rgb(var(--overlay) / 0.05)',
             borderRadius: '12px',
             padding: '4px',
             gap: '4px',
@@ -1110,7 +1110,7 @@ export const Wallets: React.FC = () => {
                 flex: 1,
                 background: debtTab === 'loan' ? 'rgba(245, 158, 11, 0.15)' : 'transparent',
                 border: 'none',
-                color: debtTab === 'loan' ? '#f59e0b' : 'var(--text-secondary)',
+                color: debtTab === 'loan' ? 'var(--warning)' : 'var(--text-secondary)',
                 padding: '8px 4px',
                 borderRadius: '8px',
                 fontSize: '12px',
@@ -1128,7 +1128,7 @@ export const Wallets: React.FC = () => {
                 flex: 1,
                 background: debtTab === 'borrow' ? 'rgba(239, 68, 68, 0.15)' : 'transparent',
                 border: 'none',
-                color: debtTab === 'borrow' ? '#ef4444' : 'var(--text-secondary)',
+                color: debtTab === 'borrow' ? 'var(--danger)' : 'var(--text-secondary)',
                 padding: '8px 4px',
                 borderRadius: '8px',
                 fontSize: '12px',
@@ -1154,7 +1154,7 @@ export const Wallets: React.FC = () => {
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
             }}>
               <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.05em' }}>TỔNG TIỀN CHO VAY (CHƯA THU)</span>
-              <span style={{ fontSize: '20px', fontWeight: 800, color: '#f59e0b' }}>
+              <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--warning)' }}>
                 {formatCurrency(debts.filter(d => d.type !== 'borrow').reduce((sum, d) => sum + d.amount, 0))}
               </span>
             </div>
@@ -1170,7 +1170,7 @@ export const Wallets: React.FC = () => {
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
             }}>
               <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.05em' }}>TỔNG TIỀN ĐANG NỢ (CHƯA TRẢ)</span>
-              <span style={{ fontSize: '20px', fontWeight: 800, color: '#ef4444' }}>
+              <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--danger)' }}>
                 {formatCurrency(debts.filter(d => d.type === 'borrow').reduce((sum, d) => sum + d.amount, 0))}
               </span>
             </div>
@@ -1184,9 +1184,9 @@ export const Wallets: React.FC = () => {
               setShowAddDebtModal(true);
             }}
             style={{
-              background: debtTab === 'loan' ? 'var(--primary)' : '#ef4444',
+              background: debtTab === 'loan' ? 'var(--primary-fill)' : '#ef4444',
               border: 'none',
-              color: '#fff',
+              color: debtTab === 'loan' ? 'var(--on-primary)' : '#fff',
               padding: '12px',
               borderRadius: '12px',
               fontSize: '13px',
@@ -1234,7 +1234,7 @@ export const Wallets: React.FC = () => {
                       height: '40px',
                       borderRadius: '50%',
                       background: isBorrow ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
-                      color: isBorrow ? '#ef4444' : '#f59e0b',
+                      color: isBorrow ? 'var(--danger)' : 'var(--warning)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1292,7 +1292,7 @@ export const Wallets: React.FC = () => {
                   </div>
 
                   {/* Divider */}
-                  <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}></div>
+                  <div style={{ borderTop: '1px solid rgb(var(--overlay) / 0.05)' }}></div>
 
                   {/* Bottom Section: Amount & Actions */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1306,7 +1306,7 @@ export const Wallets: React.FC = () => {
                         </span>
                       </div>
                     ) : (
-                      <span style={{ fontSize: '17px', fontWeight: 800, color: isBorrow ? '#ef4444' : '#f59e0b' }}>
+                      <span style={{ fontSize: '17px', fontWeight: 800, color: isBorrow ? 'var(--danger)' : 'var(--warning)' }}>
                         {formatCurrency(d.amount)}
                       </span>
                     )}
@@ -1318,7 +1318,7 @@ export const Wallets: React.FC = () => {
               onClick={() => handleOpenRepayModal(d.borrower, [d])}
                           style={{
                             background: 'rgba(16, 185, 129, 0.1)',
-                            color: '#10b981',
+                            color: 'var(--income-color)',
                             border: 'none',
                             padding: '6px 12px',
                             borderRadius: '20px',
@@ -1340,8 +1340,8 @@ export const Wallets: React.FC = () => {
                         type="button"
                         onClick={() => handleOpenHistoryModal(d)}
                         style={{
-                          background: 'rgba(99, 102, 241, 0.1)',
-                          color: '#6366f1',
+                          background: 'var(--primary-glow)',
+                          color: 'var(--primary)',
                           border: 'none',
                           width: '32px',
                           height: '32px',
@@ -1366,7 +1366,7 @@ export const Wallets: React.FC = () => {
                         }}
                         style={{
                           background: 'rgba(239, 68, 68, 0.1)',
-                          color: '#ef4444',
+                          color: 'var(--danger)',
                           border: 'none',
                           width: '32px',
                           height: '32px',
@@ -1392,7 +1392,7 @@ export const Wallets: React.FC = () => {
               if (group.debts.length === 1) return renderDebt(group.debts[0]);
 
               const isBorrow = debtTab === 'borrow';
-              const color = isBorrow ? '#ef4444' : '#f59e0b';
+              const color = isBorrow ? 'var(--danger)' : 'var(--warning)';
               const groupId = `${debtTab}:${group.key}`;
               const isExpanded = expandedGroups.includes(groupId);
               return (
@@ -1433,7 +1433,7 @@ export const Wallets: React.FC = () => {
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgb(var(--overlay) / 0.05)', paddingTop: '12px' }}>
                       <button
                         type="button"
                         aria-expanded={isExpanded}
@@ -1461,7 +1461,7 @@ export const Wallets: React.FC = () => {
               onClick={() => handleOpenRepayModal(group.name, group.debts)}
                         style={{
                           background: 'rgba(16, 185, 129, 0.1)',
-                          color: '#10b981',
+                          color: 'var(--income-color)',
                           border: 'none',
                           padding: '6px 12px',
                           borderRadius: '20px',
@@ -1687,7 +1687,7 @@ export const Wallets: React.FC = () => {
                         height: '32px',
                         borderRadius: '50%',
                         background: c,
-                        border: newWalletColor === c ? '3px solid #fff' : 'none',
+                        border: newWalletColor === c ? '3px solid var(--text-primary)' : 'none',
                         boxShadow: newWalletColor === c ? '0 0 10px rgba(0,0,0,0.5)' : 'none',
                         cursor: 'pointer',
                         transition: 'all 0.1s'
@@ -1981,7 +1981,7 @@ export const Wallets: React.FC = () => {
                         height: '32px',
                         borderRadius: '50%',
                         background: c,
-                        border: editWalletColor === c ? '3px solid #fff' : 'none',
+                        border: editWalletColor === c ? '3px solid var(--text-primary)' : 'none',
                         boxShadow: editWalletColor === c ? '0 0 10px rgba(0,0,0,0.5)' : 'none',
                         cursor: 'pointer',
                         transition: 'all 0.1s'
@@ -2097,7 +2097,8 @@ export const Wallets: React.FC = () => {
                   width: '100%',
                   padding: '14px',
                   marginTop: '16px',
-                  background: newDebtType === 'borrow' ? '#ef4444' : 'var(--primary)',
+                  background: newDebtType === 'borrow' ? '#ef4444' : 'var(--primary-fill)',
+                  color: newDebtType === 'borrow' ? '#fff' : 'var(--on-primary)',
                   boxShadow: newDebtType === 'borrow' ? '0 4px 12px rgba(239, 68, 68, 0.2)' : '0 4px 12px var(--primary-glow)'
                 }}
                 disabled={isSubmitting}
@@ -2128,9 +2129,9 @@ export const Wallets: React.FC = () => {
                 textAlign: 'center',
                 margin: '12px 0 20px 0',
                 padding: '16px',
-                background: 'rgba(255, 255, 255, 0.03)',
+                background: 'rgb(var(--overlay) / 0.03)',
                 borderRadius: '12px',
-                border: '1px dashed rgba(255, 255, 255, 0.08)'
+                border: '1px dashed rgb(var(--overlay) / 0.08)'
               }}>
                 <div style={{
                   fontSize: '11px',
@@ -2146,7 +2147,7 @@ export const Wallets: React.FC = () => {
                 <div style={{
                   fontSize: '24px',
                   fontWeight: 800,
-                  color: repayTarget.type === 'borrow' ? '#ef4444' : '#f59e0b'
+                  color: repayTarget.type === 'borrow' ? 'var(--danger)' : 'var(--warning)'
                 }}>
                   {formatCurrency(repayTarget.amount)}
                 </div>
@@ -2187,7 +2188,7 @@ export const Wallets: React.FC = () => {
               {/* How a lump sum is spread over the debts */}
               {repayTarget.debts.length > 1 && (
                 <div style={{
-                  background: 'rgba(255, 255, 255, 0.03)',
+                  background: 'rgb(var(--overlay) / 0.03)',
                   border: '1px solid var(--card-border)',
                   borderRadius: '12px',
                   padding: '12px 14px',
@@ -2227,7 +2228,8 @@ export const Wallets: React.FC = () => {
                   width: '100%',
                   padding: '14px',
                   marginTop: '16px',
-                  background: repayTarget.type === 'borrow' ? '#ef4444' : 'var(--primary)',
+                  background: repayTarget.type === 'borrow' ? '#ef4444' : 'var(--primary-fill)',
+                  color: repayTarget.type === 'borrow' ? '#fff' : 'var(--on-primary)',
                   boxShadow: repayTarget.type === 'borrow' ? '0 4px 12px rgba(239, 68, 68, 0.2)' : '0 4px 12px var(--primary-glow)'
                 }}
                 disabled={isSubmitting}
@@ -2255,8 +2257,8 @@ export const Wallets: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '12px' }}>
               {/* Debt Summary */}
               <div style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: 'rgb(var(--overlay) / 0.04)',
+                border: '1px solid rgb(var(--overlay) / 0.12)',
                 borderRadius: '16px',
                 padding: '16px',
                 display: 'flex',
@@ -2282,26 +2284,26 @@ export const Wallets: React.FC = () => {
                   </span>
                 </div>
                 
-                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', margin: '6px 0' }}></div>
+                <div style={{ borderTop: '1px solid rgb(var(--overlay) / 0.08)', margin: '6px 0' }}></div>
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', alignItems: 'center' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Số tiền gốc ban đầu:</span>
-                  <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '14px' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '14px' }}>
                     {formatCurrency(historyDebtItem.originalAmount ?? historyDebtItem.amount)}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', alignItems: 'center' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Đã trả / thu hồi:</span>
-                  <span style={{ fontWeight: 700, color: '#10b981', fontSize: '14px' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--income-color)', fontSize: '14px' }}>
                     {formatCurrency((historyDebtItem.originalAmount ?? historyDebtItem.amount) - historyDebtItem.amount)}
                   </span>
                 </div>
                 
-                <div style={{ borderTop: '1px dashed rgba(255, 255, 255, 0.12)', margin: '6px 0' }}></div>
+                <div style={{ borderTop: '1px dashed rgb(var(--overlay) / 0.12)', margin: '6px 0' }}></div>
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', alignItems: 'center' }}>
                   <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Số tiền còn lại:</span>
-                  <span style={{ fontWeight: 800, color: historyDebtItem.type === 'borrow' ? '#ef4444' : '#f59e0b', fontSize: '17px' }}>
+                  <span style={{ fontWeight: 800, color: historyDebtItem.type === 'borrow' ? 'var(--danger)' : 'var(--warning)', fontSize: '17px' }}>
                     {formatCurrency(historyDebtItem.amount)}
                   </span>
                 </div>
@@ -2318,7 +2320,7 @@ export const Wallets: React.FC = () => {
                     textAlign: 'center',
                     padding: '24px',
                     color: 'var(--text-secondary)',
-                    background: 'rgba(255, 255, 255, 0.01)',
+                    background: 'rgb(var(--overlay) / 0.01)',
                     border: '1px dashed var(--card-border)',
                     borderRadius: '12px',
                     fontSize: '13px'
@@ -2328,7 +2330,7 @@ export const Wallets: React.FC = () => {
                 ) : (
                   <div style={{
                     position: 'relative',
-                    borderLeft: '2px solid rgba(255, 255, 255, 0.08)',
+                    borderLeft: '2px solid rgb(var(--overlay) / 0.08)',
                     marginLeft: '12px',
                     paddingLeft: '20px',
                     display: 'flex',
@@ -2371,7 +2373,7 @@ export const Wallets: React.FC = () => {
                                 Qua ví: <strong style={{ color: repWallet?.color || 'var(--text-secondary)' }}>{repWallet ? repWallet.name : 'Không qua ví'}</strong>
                               </span>
                             </div>
-                            <span style={{ fontSize: '14px', fontWeight: 800, color: '#10b981' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--income-color)' }}>
                               +{formatCurrency(rep.amount)}
                             </span>
                           </div>
@@ -2507,7 +2509,7 @@ export const Wallets: React.FC = () => {
                         height: '32px',
                         borderRadius: '50%',
                         background: c,
-                        border: newAssetColor === c ? '3px solid #fff' : 'none',
+                        border: newAssetColor === c ? '3px solid var(--text-primary)' : 'none',
                         boxShadow: newAssetColor === c ? '0 0 10px rgba(0,0,0,0.5)' : 'none',
                         cursor: 'pointer',
                         transition: 'all 0.1s'
@@ -2650,7 +2652,7 @@ export const Wallets: React.FC = () => {
                         height: '32px',
                         borderRadius: '50%',
                         background: c,
-                        border: editAssetColor === c ? '3px solid #fff' : 'none',
+                        border: editAssetColor === c ? '3px solid var(--text-primary)' : 'none',
                         boxShadow: editAssetColor === c ? '0 0 10px rgba(0,0,0,0.5)' : 'none',
                         cursor: 'pointer',
                         transition: 'all 0.1s'
