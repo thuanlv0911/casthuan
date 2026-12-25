@@ -5,6 +5,7 @@ export interface Wallet {
   balance: number;
   color: string;
   order?: number;
+  group?: string; // '' = in no group; missing = never chosen
 }
 
 export interface Asset {

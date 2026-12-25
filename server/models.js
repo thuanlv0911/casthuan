@@ -36,7 +36,8 @@ export const Wallet = mongoose.model('Wallet', new mongoose.Schema({
   type: { type: String, required: true },
   balance: { type: Number, required: true },
   color: { type: String, required: true },
-  order: { type: Number, default: 0 }
+  order: { type: Number, default: 0 },
+  group: { type: String, trim: true, maxlength: 40 } // no default: see src/utils/walletGroups.ts
 }, { timestamps: true }));
 
 export const Transaction = mongoose.model('Transaction', new mongoose.Schema({
