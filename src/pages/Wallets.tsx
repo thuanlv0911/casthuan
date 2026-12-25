@@ -695,8 +695,9 @@ export const Wallets: React.FC = () => {
                     cursor: isReadOnly ? 'default' : 'pointer'
                   }}
                 >
-                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, maxWidth: '100%', overflowWrap: 'break-word' }}>
-                    {getGroupIcon(group)} {group.name}
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, width: '100%', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                    <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>{getGroupIcon(group)} {group.name}</span>
+                    {!isReadOnly && <Pencil size={12} style={{ flexShrink: 0, marginTop: '2px' }} />}
                   </span>
                   <span style={{ fontSize: '14px', fontWeight: 700 }}>{formatCurrency(group.total)}</span>
                 </button>

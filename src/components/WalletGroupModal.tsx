@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import type { Wallet } from '../services/api';
 import type { WalletGroup } from '../utils/walletGroups';
 import { getGroupName, getWalletIcon, groupWallets } from '../utils/walletGroups';
 import { formatCurrency } from '../utils/format';
@@ -19,6 +20,9 @@ export const WalletGroupModal: React.FC<WalletGroupModalProps> = ({ group, onClo
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const selectedTotal = wallets.filter(w => selectedIds.includes(w.id)).reduce((sum, w) => sum + w.balance, 0);
+
+  // A wallet has to leave its group before it can join another
+  const isLocked = (w: Wallet) => !['', group?.name].includes(getGroupName(w, owner.role));
 
   const toggle = (id: string) =>
     setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
@@ -39,15 +43,29 @@ export const WalletGroupModal: React.FC<WalletGroupModalProps> = ({ group, onClo
     }
   };
 
+  const leaveGroup = async (id: string) => {
+    setIsSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await setWalletGroups([{ id, group: '' }]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể bỏ ví khỏi nhóm.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const typed = name.trim();
     if (!typed) return setErrorMsg('Vui lòng nhập tên nhóm.');
-    if (selectedIds.length === 0) return setErrorMsg('Vui lòng chọn ít nhất 1 ví.');
-    // "tpbank" joins an existing "TPBank" instead of making a second group
-    const existing = groupWallets(wallets, owner.role)
+    if (selectedIds.length === 0) {
+      return setErrorMsg(group ? 'Nhóm phải có ít nhất 1 ví. Muốn bỏ hết, hãy bấm "Bỏ nhóm này".' : 'Vui lòng chọn ít nhất 1 ví.');
+    }
+    const sameName = groupWallets(wallets, owner.role)
       .find(g => g.name !== group?.name && g.name.toLowerCase() === typed.toLowerCase());
-    save(existing?.name ?? typed, selectedIds);
+    if (sameName) return setErrorMsg(`Đã có nhóm "${sameName.name}". Hãy đặt tên khác, hoặc mở nhóm đó để sửa.`);
+    save(typed, selectedIds);
   };
 
   return (
@@ -78,7 +96,7 @@ export const WalletGroupModal: React.FC<WalletGroupModalProps> = ({ group, onClo
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
             {wallets.map(w => {
               const isSelected = selectedIds.includes(w.id);
-              const currentGroup = getGroupName(w, owner.role);
+              const locked = isLocked(w);
               return (
                 <label
                   key={w.id}
@@ -90,29 +108,48 @@ export const WalletGroupModal: React.FC<WalletGroupModalProps> = ({ group, onClo
                     borderRadius: '12px',
                     border: `1px solid ${isSelected ? 'var(--primary)' : 'var(--card-border)'}`,
                     background: isSelected ? 'var(--primary-glow)' : 'rgb(var(--overlay) / 0.03)',
-                    cursor: 'pointer'
+                    cursor: locked ? 'default' : 'pointer'
                   }}
                 >
                   <input
                     type="checkbox"
                     checked={isSelected}
+                    disabled={locked}
                     onChange={() => toggle(w.id)}
-                    style={{ width: '18px', height: '18px', accentColor: 'var(--primary)', flexShrink: 0 }}
+                    style={{ width: '18px', height: '18px', accentColor: 'var(--primary)', flexShrink: 0, opacity: locked ? 0.4 : 1 }}
                   />
                   <span style={{ flex: 1, minWidth: 0, fontSize: '14px', fontWeight: 600, wordBreak: 'break-word' }}>
                     {getWalletIcon(w.type)} {w.name}
-                    {currentGroup && currentGroup !== group?.name && (
+                    {locked && (
                       <span style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                        Đang ở nhóm {currentGroup}
+                        Đang ở nhóm {getGroupName(w, owner.role)}
                       </span>
                     )}
                   </span>
-                  <span style={{ fontSize: '14px', fontWeight: 700, flexShrink: 0 }}>{formatCurrency(w.balance)}</span>
+                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', flexShrink: 0 }}>
+                    <span style={{ fontSize: '14px', fontWeight: 700 }}>{formatCurrency(w.balance)}</span>
+                    {locked && (
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        style={{ padding: '6px 10px', fontSize: '12px', borderRadius: '10px' }}
+                        onClick={() => leaveGroup(w.id)}
+                        disabled={isSubmitting}
+                      >
+                        Bỏ khỏi nhóm
+                      </button>
+                    )}
+                  </span>
                 </label>
               );
             })}
           </div>
 
+          {wallets.some(isLocked) && (
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '12px' }}>
+              Ví đang ở nhóm khác thì chưa chọn được. Bấm “Bỏ khỏi nhóm” rồi chọn lại.
+            </p>
+          )}
           <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
             Tổng nhóm: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(selectedTotal)}</strong>
           </p>
