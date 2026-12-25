@@ -22,6 +22,7 @@ export const Wallets: React.FC = () => {
     assets, addAsset, updateAsset, deleteAsset, updateGoldPrices,
     savings, isReadOnly
   } = useApp();
+  const activeSavingCount = savings.filter(s => s.status === 'active').length;
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
 
   // Calculate sub-totals for display
@@ -36,7 +37,8 @@ export const Wallets: React.FC = () => {
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
 
   // Sub Tab State
-  const [subTab, setSubTab] = useState<'wallets' | 'assets' | 'savings' | 'debts'>('wallets');
+  const [subTab, setSubTab] = useState<'wallets' | 'savings' | 'debts'>('wallets');
+  const [savingTab, setSavingTab] = useState<'bank' | 'gold'>('bank');
 
   // Add Debt Form State
   const [showAddDebtModal, setShowAddDebtModal] = useState<boolean>(false);
@@ -563,7 +565,7 @@ export const Wallets: React.FC = () => {
           type="button"
           onClick={() => setSubTab('wallets')}
           style={{
-            flex: 'auto',
+            flex: 1,
             background: subTab === 'wallets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -576,32 +578,13 @@ export const Wallets: React.FC = () => {
             whiteSpace: 'nowrap'
           }}
         >
-          💳 Ví
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('assets')}
-          style={{
-            flex: 'auto',
-            background: subTab === 'assets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
-            border: 'none',
-            color: 'var(--text-primary)',
-            padding: '8px 4px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'background 0.2s',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          🪙 Vàng ({assets.length})
+          💳 Ví & Ngân hàng
         </button>
         <button
           type="button"
           onClick={() => setSubTab('savings')}
           style={{
-            flex: 'auto',
+            flex: 1,
             background: subTab === 'savings' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -614,13 +597,13 @@ export const Wallets: React.FC = () => {
             whiteSpace: 'nowrap'
           }}
         >
-          🏦 Tiết kiệm ({savings.filter(s => s.status === 'active').length})
+          🐷 Tiết kiệm ({activeSavingCount + assets.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('debts')}
           style={{
-            flex: 'auto',
+            flex: 1,
             background: subTab === 'debts' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -636,6 +619,42 @@ export const Wallets: React.FC = () => {
           📓 Sổ nợ ({debts.filter(d => d.status !== 'paid').length})
         </button>
       </div>
+
+      {subTab === 'savings' && (
+        <div style={{
+          display: 'flex',
+          background: 'rgb(var(--overlay) / 0.05)',
+          borderRadius: '12px',
+          padding: '4px',
+          gap: '4px'
+        }}>
+          {([
+            ['bank', `🏦 Gửi ngân hàng (${activeSavingCount})`],
+            ['gold', `🪙 Vàng (${assets.length})`]
+          ] as const).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={savingTab === tab}
+              onClick={() => setSavingTab(tab)}
+              style={{
+                flex: 1,
+                background: savingTab === tab ? 'var(--primary-glow)' : 'transparent',
+                border: 'none',
+                color: savingTab === tab ? 'var(--primary)' : 'var(--text-secondary)',
+                padding: '8px 4px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s'
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {subTab === 'wallets' ? (
         <>
@@ -795,7 +814,7 @@ export const Wallets: React.FC = () => {
             )}
           </div>
         </>
-      ) : subTab === 'assets' ? (
+      ) : subTab === 'savings' && savingTab === 'gold' ? (
         <>
           {/* Total Asset Valuation Panel */}
           <div style={{
