@@ -14,6 +14,9 @@ const formatRate = (rate: number) => rate.toLocaleString('vi-VN');
 const formatAmountInput = (amount: number) => amount.toLocaleString('vi-VN');
 const readAmount = (text: string) => Number(text.replace(/\D/g, ''));
 
+const getWalletName = (wallets: Wallet[], id?: string) =>
+  id === 'none' ? 'Không trừ ví' : wallets.find(w => w.id === id)?.name ?? 'Ví đã xóa';
+
 const getErrorText = (err: unknown) => err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.';
 
 const WalletOptions: React.FC<{ wallets: Wallet[] }> = ({ wallets }) => wallets.map(w => (
@@ -48,12 +51,12 @@ const SavingForm: React.FC<{ saving?: Saving; onClose: () => void }> = ({ saving
   const [rate, setRate] = useState<string>(saving ? formatRate(saving.annualRate) : '');
   const [termMonths, setTermMonths] = useState<number>(saving?.termMonths ?? 6);
   const [startDate, setStartDate] = useState<string>(saving?.startDate ?? getToday());
-  const [walletId, setWalletId] = useState<string>(saving?.walletId ?? 'none');
+  const [walletId, setWalletId] = useState<string>(saving?.walletId ?? '');
   const [description, setDescription] = useState<string>(saving?.description ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   // The wallet was charged this amount, so changing it here would put the two out of step
-  const isPrincipalLocked = saving !== undefined && saving.walletId !== 'none';
+  const isCharged = saving !== undefined && saving.walletId !== 'none';
 
   const amount = readAmount(principal);
   const annualRate = /^\d{1,2}([.,]\d+)?$/.test(rate.trim()) ? Number(rate.trim().replace(',', '.')) : NaN;
@@ -66,12 +69,12 @@ const SavingForm: React.FC<{ saving?: Saving; onClose: () => void }> = ({ saving
     if (amount <= 0) return setErrorMsg('Vui lòng nhập số tiền gửi.');
     if (Number.isNaN(annualRate)) return setErrorMsg('Lãi suất không hợp lệ. Ví dụ: 5,5');
 
-    const data = { ...terms, name: name.trim(), description: description.trim() };
+    const data = { ...terms, walletId, name: name.trim(), description: description.trim() };
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
       if (saving) await updateSaving(saving.id, data);
-      else await addSaving({ ...data, walletId });
+      else await addSaving(data);
       onClose();
     } catch (err) {
       setErrorMsg(getErrorText(err));
@@ -96,11 +99,20 @@ const SavingForm: React.FC<{ saving?: Saving; onClose: () => void }> = ({ saving
             placeholder="0"
             value={principal}
             onChange={e => setPrincipal(readAmount(e.target.value) ? formatAmountInput(readAmount(e.target.value)) : '')}
-            disabled={isPrincipalLocked}
+            disabled={isCharged}
             required
           />
-          {isPrincipalLocked && (
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Không sửa được vì số tiền này đã trừ vào ví.</span>
+        </div>
+        <div className="form-group">
+          <label htmlFor="saving-wallet">RÚT TIỀN TỪ VÍ NÀO</label>
+          <select id="saving-wallet" className="form-select" value={walletId} onChange={e => setWalletId(e.target.value)} disabled={isCharged} required>
+            <option value="" disabled>Chọn ví</option>
+            <WalletOptions wallets={wallets} />
+            <option value="none">Không trừ ví (đã gửi từ trước)</option>
+            {isCharged && !wallets.some(w => w.id === walletId) && <option value={walletId}>{getWalletName(wallets, walletId)}</option>}
+          </select>
+          {isCharged && (
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Tiền đã trừ vào ví nên không đổi được số tiền và ví.</span>
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -119,15 +131,6 @@ const SavingForm: React.FC<{ saving?: Saving; onClose: () => void }> = ({ saving
           <label htmlFor="saving-start">NGÀY GỬI</label>
           <input id="saving-start" type="date" className="form-input" value={startDate} onChange={e => setStartDate(e.target.value)} required />
         </div>
-        {!saving && (
-          <div className="form-group">
-            <label htmlFor="saving-wallet">TRỪ TIỀN TỪ VÍ</label>
-            <select id="saving-wallet" className="form-select" value={walletId} onChange={e => setWalletId(e.target.value)}>
-              <option value="none">Không trừ ví (đã gửi từ trước)</option>
-              <WalletOptions wallets={wallets} />
-            </select>
-          </div>
-        )}
         <div className="form-group">
           <label htmlFor="saving-note">GHI CHÚ</label>
           <input id="saving-note" type="text" className="form-input" value={description} onChange={e => setDescription(e.target.value)} />
@@ -244,7 +247,7 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 );
 
 export const SavingsPanel: React.FC = () => {
-  const { savings, deleteSaving } = useApp();
+  const { savings, wallets, deleteSaving } = useApp();
   const [editing, setEditing] = useState<Saving | 'new' | null>(null);
   const [closing, setClosing] = useState<Saving | null>(null);
   const [showClosed, setShowClosed] = useState<boolean>(false);
@@ -282,11 +285,13 @@ export const SavingsPanel: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Row label="Rút từ ví">{getWalletName(wallets, s.walletId)}</Row>
           <Row label="Ngày gửi">{formatDay(s.startDate)}</Row>
           {isClosed ? (
             <>
               <Row label="Ngày tất toán">{formatDay(s.closedDate ?? '')}</Row>
               <Row label="Đã nhận về">{formatCurrency(s.receivedAmount ?? 0)}</Row>
+              <Row label="Tiền về ví">{getWalletName(wallets, s.closedWalletId)}</Row>
             </>
           ) : (
             <>
