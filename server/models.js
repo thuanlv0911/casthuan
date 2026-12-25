@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 
 const id = { type: String, default: () => crypto.randomUUID(), unique: true };
-// Owner of the record. Records without it are invisible until scripts/create-admin.js assigns them.
+// Owner of the record. Records without it are not visible to anyone.
 const userId = { type: String, index: true };
 
 export const User = mongoose.model('User', new mongoose.Schema({
@@ -91,5 +91,3 @@ export const Category = mongoose.model('Category', new mongoose.Schema({
   type: { type: String, required: true },
   icon: { type: String }
 }, { timestamps: true }));
-
-export const DATA_MODELS = { Wallet, Transaction, Debt, Asset, Category };

@@ -143,7 +143,7 @@ admin.get('/users', async (req, res) => {
   })));
 });
 
-// Admin accounts are managed only with scripts/create-admin.js
+// Admin accounts cannot be changed from the admin page
 async function findManagedUser(id) {
   const user = await User.findOne({ id });
   if (!user) throw new HttpError(404, 'Không tìm thấy tài khoản.');
