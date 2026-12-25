@@ -32,6 +32,7 @@ interface AppContextType {
   deleteTransaction: (id: string) => Promise<void>;
   addWallet: (wallet: Omit<Wallet, 'id'>) => Promise<void>;
   updateWallet: (id: string, wallet: Partial<Wallet>) => Promise<void>;
+  setWalletGroups: (changes: { id: string; group: string }[]) => Promise<void>;
   deleteWallet: (id: string) => Promise<void>;
   addDebt: (debt: Omit<Debt, 'id'>) => Promise<void>;
   repayDebts: (ids: string[], amount: number, walletId: string) => Promise<void>;
@@ -382,6 +383,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
     } catch (err: any) {
       console.error(err);
       throw new Error(err.message || 'Không thể cập nhật ví.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const setWalletGroups = async (changes: { id: string; group: string }[]) => {
+    setIsLoading(true);
+    try {
+      const results = await Promise.allSettled(changes.map(({ id, group }) => api.updateWallet(id, { group })));
+      const saved = new Map(results.flatMap(r => r.status === 'fulfilled' ? [[r.value.id, r.value] as const] : []));
+      setWallets(prev => prev.map(w => saved.get(w.id) ?? w));
+      if (saved.size < changes.length) throw new Error('Chưa lưu được hết các ví trong nhóm. Vui lòng thử lại.');
+      showToast('Đã cập nhật nhóm ví!', 'success');
     } finally {
       setIsLoading(false);
     }
@@ -860,6 +874,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
         deleteTransaction,
         addWallet,
         updateWallet,
+        setWalletGroups,
         deleteWallet,
         addDebt,
         repayDebts,

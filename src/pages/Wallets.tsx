@@ -6,6 +6,9 @@ import { allocateRepayment, groupDebts, isManuallyGrouped } from '../utils/debts
 import type { DebtGroup } from '../utils/debts';
 import { DebtMergeModal } from '../components/DebtMergeModal';
 import { SavingsPanel } from '../components/SavingsPanel';
+import { WalletGroupModal } from '../components/WalletGroupModal';
+import { getGroupIcon, groupWallets } from '../utils/walletGroups';
+import type { WalletGroup } from '../utils/walletGroups';
 import type { Wallet, Asset, Debt } from '../services/api';
 
 interface RepayTarget {
@@ -20,18 +23,13 @@ export const Wallets: React.FC = () => {
     wallets, addWallet, updateWallet, deleteWallet, addTransaction,
     debts, addDebt, repayDebts, setDebtGroup, deleteDebt,
     assets, addAsset, updateAsset, deleteAsset, updateGoldPrices,
-    savings, isReadOnly
+    savings, owner, isReadOnly
   } = useApp();
   const activeSavingCount = savings.filter(s => s.status === 'active').length;
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
 
-  // Calculate sub-totals for display
-  const mbbankTotal = wallets.filter(w => w.name.toLowerCase().includes('mbbank')).reduce((sum, w) => sum + w.balance, 0);
-  const techcomTotal = wallets.filter(w => w.name.toLowerCase().includes('techcombank')).reduce((sum, w) => sum + w.balance, 0);
-  const tpbankTotal = wallets.filter(w => w.name.toLowerCase().includes('tpbank')).reduce((sum, w) => sum + w.balance, 0);
-  const momoVnpayTotal = wallets.filter(w => w.name.toLowerCase().includes('momo') || w.name.toLowerCase().includes('vnpay') || w.type === 'e-wallet').reduce((sum, w) => sum + w.balance, 0);
-  const tienMatLonTotal = wallets.filter(w => w.type === 'cash' && (w.name.toLowerCase().includes('lớn') || w.name.toLowerCase().includes('lon') || (!w.name.toLowerCase().includes('lẻ') && !w.name.toLowerCase().includes('nhỏ')))).reduce((sum, w) => sum + w.balance, 0);
-  const tienLeNhoTotal = wallets.filter(w => w.type === 'cash' && (w.name.toLowerCase().includes('lẻ') || w.name.toLowerCase().includes('nhỏ'))).reduce((sum, w) => sum + w.balance, 0);
+  const walletGroups = groupWallets(wallets, owner.role);
+  const [editingGroup, setEditingGroup] = useState<WalletGroup | 'new' | null>(null);
 
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
@@ -673,37 +671,51 @@ export const Wallets: React.FC = () => {
             <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--income-color)' }}>{formatCurrency(totalBalance)}</span>
           </div>
 
-          {/* Sub-totals Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '10px',
-          }}>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>💵 TIỀN LẺ (NHỎ)</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tienLeNhoTotal)}</span>
+          {/* Wallet Groups */}
+          {walletGroups.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+              {walletGroups.map(group => (
+                <button
+                  key={group.name}
+                  type="button"
+                  onClick={() => setEditingGroup(group)}
+                  disabled={isReadOnly}
+                  style={{
+                    background: 'rgb(var(--overlay) / 0.02)',
+                    border: '1px solid var(--card-border)',
+                    borderRadius: '12px',
+                    padding: '10px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '2px',
+                    minWidth: 0,
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-sans)',
+                    textAlign: 'left',
+                    cursor: isReadOnly ? 'default' : 'pointer'
+                  }}
+                >
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, maxWidth: '100%', overflowWrap: 'break-word' }}>
+                    {getGroupIcon(group)} {group.name}
+                  </span>
+                  <span style={{ fontSize: '14px', fontWeight: 700 }}>{formatCurrency(group.total)}</span>
+                </button>
+              ))}
             </div>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 TPBANK</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tpbankTotal)}</span>
-            </div>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 MBBANK</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(mbbankTotal)}</span>
-            </div>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>🏦 TECHCOMBANK</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(techcomTotal)}</span>
-            </div>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>📱 MOMO & VNPAY</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(momoVnpayTotal)}</span>
-            </div>
-            <div style={{ background: 'rgb(var(--overlay) / 0.02)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '9px', color: 'var(--text-secondary)', fontWeight: 600 }}>💵 TIỀN MẶT LỚN</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(tienMatLonTotal)}</span>
-            </div>
-          </div>
+          )}
+          {wallets.length > 1 && (
+            <button
+              type="button"
+              className="button-secondary write-action"
+              style={{ padding: '10px', fontSize: '13px', borderRadius: '12px' }}
+              onClick={() => setEditingGroup('new')}
+            >
+              <PlusCircle size={15} /> Gom nhóm ví
+            </button>
+          )}
+          {editingGroup && (
+            <WalletGroupModal group={editingGroup === 'new' ? undefined : editingGroup} onClose={() => setEditingGroup(null)} />
+          )}
 
           {/* Cards List Layout */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
