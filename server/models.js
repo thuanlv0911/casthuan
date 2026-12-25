@@ -84,6 +84,23 @@ export const Asset = mongoose.model('Asset', new mongoose.Schema({
   color: { type: String, required: true }
 }, { timestamps: true }));
 
+// A bank deposit. termMonths 0 means no fixed term; walletId 'none' means no wallet was charged for it.
+export const Saving = mongoose.model('Saving', new mongoose.Schema({
+  id,
+  userId,
+  name: { type: String, required: true },
+  principal: { type: Number, required: true, min: 1 },
+  annualRate: { type: Number, required: true, min: 0, max: 100 },
+  termMonths: { type: Number, required: true, min: 0 },
+  startDate: { type: String, required: true },
+  walletId: { type: String, required: true },
+  description: { type: String },
+  status: { type: String, enum: ['active', 'closed'], default: 'active' },
+  closedDate: { type: String },
+  closedWalletId: { type: String },
+  receivedAmount: { type: Number, min: 0 }
+}, { timestamps: true }));
+
 export const Category = mongoose.model('Category', new mongoose.Schema({
   id,
   userId,

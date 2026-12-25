@@ -266,10 +266,43 @@ h1, h2, h3, h4 {
   transition: all 0.2s;
 }
 
+.form-input:disabled {
+  opacity: 0.6;
+}
+
 .form-input:focus {
   border-color: var(--primary);
   background: rgb(var(--overlay) / 0.05);
   box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  width: 100%;
+  padding-right: 48px;
+}
+
+/* Edge draws its own eye button */
+.password-input input::-ms-reveal {
+  display: none;
+}
+
+.password-input button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .form-select {

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { TrendingUp, TrendingDown, Calendar } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCurrency } from '../utils/format';
+import { countsInStats } from '../utils/categories';
 
 export const Analytics: React.FC = () => {
   const { transactions, wallets } = useApp();
@@ -38,13 +39,11 @@ export const Analytics: React.FC = () => {
 
   // Filter transactions for selected month and selected wallet
   const monthTransactions = useMemo(() => {
-    const DEBT_CATEGORIES = ['Đi vay', 'Nợ', 'Trả nợ', 'Vay', 'Cho vay'];
     return transactions.filter(t => {
       const matchMonth = t.date.startsWith(currentMonthPrefix);
       if (!matchMonth) return false;
       
-      // Exclude debt-related transactions from stats
-      if (DEBT_CATEGORIES.includes(t.category)) return false;
+      if (!countsInStats(t.category)) return false;
       
       if (selectedWalletId === 'All') return true;
       

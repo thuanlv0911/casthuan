@@ -135,6 +135,10 @@ export const CategoryIcon: React.FC<CategoryIconProps> = ({ category, type, size
      case 'đầu tư':
     case 'dau tu':
       return <TrendingUp size={size} />;
+    case 'gửi tiết kiệm':
+    case 'rút tiết kiệm':
+    case 'lãi tiết kiệm':
+      return <PiggyBank size={size} />;
     case 'nợ':
     case 'no':
       return <Coins size={size} />;

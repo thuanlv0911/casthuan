@@ -4,6 +4,7 @@ import { authApi } from '../services/api';
 import type { User } from '../services/api';
 import { AppearancePicker } from './AppearancePicker';
 import { FormMessage } from './FormMessage';
+import { PasswordInput } from './PasswordInput';
 
 interface AccountModalProps {
   user: User;
@@ -84,12 +85,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({ user, pendingCount, 
             ] as const).map(([id, label, value, setValue, autoComplete]) => (
               <div className="form-group" key={id}>
                 <label htmlFor={id}>{label}</label>
-                <input
+                <PasswordInput
                   id={id}
-                  type="password"
                   value={value}
                   onChange={e => setValue(e.target.value)}
-                  className="form-input"
                   autoComplete={autoComplete}
                   minLength={autoComplete === 'new-password' ? 8 : undefined}
                   maxLength={128}

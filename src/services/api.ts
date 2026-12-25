@@ -19,6 +19,21 @@ export interface Asset {
   color: string;
 }
 
+export interface Saving {
+  id: string;
+  name: string;
+  principal: number;
+  annualRate: number; // percent
+  termMonths: number; // 0 = no fixed term
+  startDate: string;
+  walletId: string; // 'none' = the deposit was made before using the app
+  description?: string;
+  status: 'active' | 'closed';
+  closedDate?: string;
+  closedWalletId?: string;
+  receivedAmount?: number; // principal and interest paid out on closing
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -97,10 +112,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const authApi = {
   // null when nobody is signed in; other failures (network, server) are thrown
   async me(): Promise<User | null> {
-    const res = await fetch('/api/auth/me');
-    if (res.status === 401) return null;
-    if (!res.ok) throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
-    return (await res.json()).user;
+    // The page can load before the server is ready (`npm start` opens both), so keep trying for a while
+    const giveUpAt = Date.now() + 10_000;
+    for (;;) {
+      const res = await fetch('/api/auth/me').catch(() => null);
+      if (res?.status === 401) return null;
+      if (res?.ok) return (await res.json()).user;
+      if (Date.now() >= giveUpAt) throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
   },
   login: (username: string, password: string) =>
     request<{ user: User }>('POST', '/auth/login', { username, password }).then(r => r.user),
@@ -155,7 +175,13 @@ export const createApi = (viewUserId?: string) => {
     updateAsset: (id: string, data: Partial<Asset>) => call<Asset>('PATCH', `/assets/${id}`, data),
     deleteAsset: (id: string) => call<void>('DELETE', `/assets/${id}`),
     updateGoldPrices: () =>
-      call<{ success: boolean; assets: Asset[]; updatedCount: number; details: string[] }>('POST', '/update-gold-prices'),
+      call<{ assets: Asset[]; updatedCount: number; details: string[]; skipped: string[] }>('POST', '/update-gold-prices'),
+
+    // Savings
+    getSavings: () => call<Saving[]>('GET', '/savings'),
+    createSaving: (data: Omit<Saving, 'id'>) => call<Saving>('POST', '/savings', data),
+    updateSaving: (id: string, data: Partial<Saving>) => call<Saving>('PATCH', `/savings/${id}`, data),
+    deleteSaving: (id: string) => call<void>('DELETE', `/savings/${id}`),
 
     // Categories
     getCategories: () => call<Category[]>('GET', '/categories'),

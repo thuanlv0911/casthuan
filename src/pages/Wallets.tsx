@@ -5,6 +5,7 @@ import { formatCurrency } from '../utils/format';
 import { allocateRepayment, groupDebts, isManuallyGrouped } from '../utils/debts';
 import type { DebtGroup } from '../utils/debts';
 import { DebtMergeModal } from '../components/DebtMergeModal';
+import { SavingsPanel } from '../components/SavingsPanel';
 import type { Wallet, Asset, Debt } from '../services/api';
 
 interface RepayTarget {
@@ -19,7 +20,7 @@ export const Wallets: React.FC = () => {
     wallets, addWallet, updateWallet, deleteWallet, addTransaction,
     debts, addDebt, repayDebts, setDebtGroup, deleteDebt,
     assets, addAsset, updateAsset, deleteAsset, updateGoldPrices,
-    isReadOnly
+    savings, isReadOnly
   } = useApp();
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
 
@@ -35,7 +36,7 @@ export const Wallets: React.FC = () => {
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
 
   // Sub Tab State
-  const [subTab, setSubTab] = useState<'wallets' | 'assets' | 'debts'>('wallets');
+  const [subTab, setSubTab] = useState<'wallets' | 'assets' | 'savings' | 'debts'>('wallets');
 
   // Add Debt Form State
   const [showAddDebtModal, setShowAddDebtModal] = useState<boolean>(false);
@@ -375,8 +376,9 @@ export const Wallets: React.FC = () => {
     setIsUpdatingGold(true);
     try {
       const result = await updateGoldPrices();
+      const skipped = result.skipped.length > 0 ? `\n\nChưa cập nhật:\n${result.skipped.join('\n')}` : '';
       if (result.updatedCount > 0) {
-        alert(`Đã cập nhật thành công ${result.updatedCount} tài sản:\n` + result.details.join('\n'));
+        alert(`Đã cập nhật thành công ${result.updatedCount} tài sản:\n` + result.details.join('\n\n') + skipped);
       } else {
         alert('Không tìm thấy tài sản nào phù hợp để cập nhật (Ví dụ: tên tài sản cần chứa chữ "SJC", "Nhẫn tròn", "9999", "24K", "Bạc"...).');
       }
@@ -561,7 +563,7 @@ export const Wallets: React.FC = () => {
           type="button"
           onClick={() => setSubTab('wallets')}
           style={{
-            flex: 1,
+            flex: 'auto',
             background: subTab === 'wallets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -574,13 +576,13 @@ export const Wallets: React.FC = () => {
             whiteSpace: 'nowrap'
           }}
         >
-          💳 Ví & Ngân hàng
+          💳 Ví
         </button>
         <button
           type="button"
           onClick={() => setSubTab('assets')}
           style={{
-            flex: 1,
+            flex: 'auto',
             background: subTab === 'assets' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -597,9 +599,28 @@ export const Wallets: React.FC = () => {
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('savings')}
+          style={{
+            flex: 'auto',
+            background: subTab === 'savings' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
+            border: 'none',
+            color: 'var(--text-primary)',
+            padding: '8px 4px',
+            borderRadius: '8px',
+            fontSize: '12px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'background 0.2s',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          🏦 Tiết kiệm ({savings.filter(s => s.status === 'active').length})
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('debts')}
           style={{
-            flex: 1,
+            flex: 'auto',
             background: subTab === 'debts' ? 'rgb(var(--overlay) / 0.1)' : 'transparent',
             border: 'none',
             color: 'var(--text-primary)',
@@ -1092,6 +1113,8 @@ export const Wallets: React.FC = () => {
             )}
           </div>
         </>
+      ) : subTab === 'savings' ? (
+        <SavingsPanel />
       ) : (
         <>
           {/* Sub-tab: Loan vs Borrow */}

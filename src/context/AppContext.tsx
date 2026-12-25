@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { createApi } from '../services/api';
-import type { Wallet, Transaction, Debt, Asset, Category, User } from '../services/api';
+import type { Wallet, Transaction, Debt, Asset, Saving, Category, User } from '../services/api';
 import { assertSufficientBalance, getBalanceChanges, revertBalanceChanges } from '../utils/balance';
+import { SAVING_CATEGORIES } from '../utils/categories';
 import { allocateRepayment, getDebtGroupName, normalizeName, sortOldestFirst } from '../utils/debts';
 import { formatCurrency } from '../utils/format';
 
@@ -19,6 +20,7 @@ interface AppContextType {
   transactions: Transaction[];
   debts: Debt[];
   assets: Asset[];
+  savings: Saving[];
   categories: Category[];
   isLoading: boolean;
   error: string | null;
@@ -38,7 +40,11 @@ interface AppContextType {
   addAsset: (asset: Omit<Asset, 'id'>) => Promise<void>;
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<void>;
   deleteAsset: (id: string) => Promise<void>;
-  updateGoldPrices: () => Promise<{ updatedCount: number; details: string[] }>;
+  updateGoldPrices: () => Promise<{ updatedCount: number; details: string[]; skipped: string[] }>;
+  addSaving: (saving: Omit<Saving, 'id' | 'status'>) => Promise<void>;
+  updateSaving: (id: string, saving: Partial<Saving>) => Promise<void>;
+  closeSaving: (id: string, receivedAmount: number, walletId: string, date: string) => Promise<void>;
+  deleteSaving: (id: string) => Promise<void>;
   addCategory: (category: Omit<Category, 'id'>) => Promise<void>;
   updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
@@ -83,6 +89,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [savings, setSavings] = useState<Saving[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,11 +108,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
     setIsLoading(true);
     setError(null);
     try {
-      const [wData, tData, dData, aData, cData] = await Promise.all([
+      const [wData, tData, dData, aData, sData, cData] = await Promise.all([
         api.getWallets(),
         api.getTransactions(),
         api.getDebts(),
         api.getAssets(),
+        api.getSavings(),
         api.getCategories()
       ]);
       const sortedWallets = wData.sort((a, b) => getWalletSortOrder(a.name) - getWalletSortOrder(b.name));
@@ -113,6 +121,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
       setTransactions(tData);
       setDebts(dData);
       setAssets(aData);
+      setSavings(sData);
       setCategories(cData);
     } catch (err: any) {
       console.error(err);
@@ -649,13 +658,126 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
     setIsLoading(true);
     try {
       const result = await api.updateGoldPrices();
-      if (result.success && result.assets) {
-        setAssets(result.assets);
-      }
-      return { updatedCount: result.updatedCount, details: result.details };
+      setAssets(result.assets);
+      return result;
     } catch (err: any) {
       console.error(err);
       throw new Error(err.message || 'Không thể cập nhật giá vàng từ website.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Saves transactions that all belong to one wallet and moves its balance to match
+  const recordOnWallet = async (walletId: string, items: Pick<Transaction, 'type' | 'amount' | 'category' | 'date' | 'description'>[]) => {
+    const wallet = wallets.find(w => w.id === walletId);
+    if (!wallet) throw new Error('Không tìm thấy ví.');
+    const txs = items.map(item => ({ ...item, walletId }));
+    const changes = txs.flatMap(getBalanceChanges);
+    assertSufficientBalance(wallets, changes);
+
+    const created: Transaction[] = [];
+    let updatedWallet: Wallet;
+    try {
+      for (const tx of txs) created.push(await api.createTransaction(tx));
+      updatedWallet = await api.updateWallet(walletId, { balance: changes.reduce((sum, c) => sum + c.delta, wallet.balance) });
+    } catch (err) {
+      await Promise.allSettled(created.map(tx => api.deleteTransaction(tx.id)));
+      throw err;
+    }
+
+    setWallets(prev => prev.map(w => w.id === walletId ? updatedWallet : w));
+    setTransactions(prev => [...created, ...prev].sort((a, b) => {
+      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return b.id.localeCompare(a.id);
+    }));
+  };
+
+  const addSaving = async (savingData: Omit<Saving, 'id' | 'status'>) => {
+    setIsLoading(true);
+    try {
+      const { walletId, principal, name, startDate } = savingData;
+      // 'none' matches no wallet, so it is skipped
+      assertSufficientBalance(wallets, [{ walletId, delta: -principal }]);
+
+      const newSaving = await api.createSaving({ ...savingData, status: 'active' });
+      if (walletId !== 'none') {
+        try {
+          await recordOnWallet(walletId, [{
+            type: 'expense', amount: principal, category: SAVING_CATEGORIES.deposit, date: startDate, description: `Gửi tiết kiệm ${name}`
+          }]);
+        } catch (err) {
+          await api.deleteSaving(newSaving.id).catch(console.error);
+          throw err;
+        }
+      }
+      setSavings(prev => [newSaving, ...prev]);
+      showToast('Đã thêm khoản tiết kiệm!', 'success');
+    } catch (err) {
+      console.error(err);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateSaving = async (id: string, savingData: Partial<Saving>) => {
+    setIsLoading(true);
+    try {
+      const updated = await api.updateSaving(id, savingData);
+      setSavings(prev => prev.map(s => s.id === id ? updated : s));
+      showToast('Đã cập nhật khoản tiết kiệm!', 'success');
+    } catch (err) {
+      console.error(err);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Pays principal and interest into a wallet. The saving is kept so its history stays readable.
+  const closeSaving = async (id: string, receivedAmount: number, walletId: string, date: string) => {
+    setIsLoading(true);
+    try {
+      const saving = savings.find(s => s.id === id && s.status === 'active');
+      if (!saving) throw new Error('Không tìm thấy khoản tiết kiệm đang gửi.');
+
+      const closed = await api.updateSaving(id, { status: 'closed', closedDate: date, closedWalletId: walletId, receivedAmount });
+      try {
+        const interest = receivedAmount - saving.principal;
+        await recordOnWallet(walletId, [
+          {
+            type: 'income', amount: Math.min(receivedAmount, saving.principal), category: SAVING_CATEGORIES.withdraw, date,
+            description: `Tất toán tiết kiệm ${saving.name}`
+          },
+          ...(interest > 0 ? [{
+            type: 'income' as const, amount: interest, category: SAVING_CATEGORIES.interest, date, description: `Lãi tiết kiệm ${saving.name}`
+          }] : [])
+        ]);
+      } catch (err) {
+        await api.updateSaving(id, { status: 'active' }).catch(console.error);
+        throw err;
+      }
+      setSavings(prev => prev.map(s => s.id === id ? closed : s));
+      showToast(`Đã tất toán khoản tiết kiệm ${saving.name}!`, 'success');
+    } catch (err) {
+      console.error(err);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const deleteSaving = async (id: string) => {
+    setIsLoading(true);
+    try {
+      await api.deleteSaving(id);
+      setSavings(prev => prev.filter(s => s.id !== id));
+      showToast('Đã xóa khoản tiết kiệm!', 'info');
+    } catch (err) {
+      console.error(err);
+      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -729,6 +851,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
         updateAsset,
         deleteAsset,
         updateGoldPrices,
+        savings,
+        addSaving,
+        updateSaving,
+        closeSaving,
+        deleteSaving,
         addCategory,
         updateCategory,
         deleteCategory,
