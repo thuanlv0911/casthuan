@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ArrowUpRight, ArrowDownRight, CreditCard, ChevronRight, Pencil, Folder } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatCurrency, formatDate } from '../utils/format';
+import { countsInStats } from '../utils/categories';
 import type { Transaction } from '../services/api';
 import { CategoryIcon } from '../components/CategoryIcon';
 
@@ -38,10 +39,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
     let monthlyExpense = 0;
 
     const currentMonthPrefix = `${currentMonthYear.year}-${String(currentMonthYear.month).padStart(2, '0')}`;
-    const DEBT_CATEGORIES = ['Đi vay', 'Nợ', 'Trả nợ', 'Vay', 'Cho vay'];
 
     transactions.forEach(t => {
-      if (t.date.startsWith(currentMonthPrefix) && !DEBT_CATEGORIES.includes(t.category)) {
+      if (t.date.startsWith(currentMonthPrefix) && countsInStats(t.category)) {
         if (t.type === 'income') {
           monthlyIncome += t.amount;
         } else if (t.type === 'expense') {
@@ -62,10 +62,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
   const categoryBreakdown = useMemo(() => {
     const breakdown: Record<string, number> = {};
     const currentMonthPrefix = `${currentMonthYear.year}-${String(currentMonthYear.month).padStart(2, '0')}`;
-    const DEBT_CATEGORIES = ['Đi vay', 'Nợ', 'Trả nợ', 'Vay', 'Cho vay'];
 
     transactions
-      .filter(t => t.type === 'expense' && t.date.startsWith(currentMonthPrefix) && !DEBT_CATEGORIES.includes(t.category))
+      .filter(t => t.type === 'expense' && t.date.startsWith(currentMonthPrefix) && countsInStats(t.category))
       .forEach(t => {
         breakdown[t.category] = (breakdown[t.category] || 0) + t.amount;
       });

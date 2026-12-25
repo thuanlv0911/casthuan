@@ -19,6 +19,21 @@ export interface Asset {
   color: string;
 }
 
+export interface Saving {
+  id: string;
+  name: string;
+  principal: number;
+  annualRate: number; // percent
+  termMonths: number; // 0 = no fixed term
+  startDate: string;
+  walletId: string; // 'none' = the deposit was made before using the app
+  description?: string;
+  status: 'active' | 'closed';
+  closedDate?: string;
+  closedWalletId?: string;
+  receivedAmount?: number; // principal and interest paid out on closing
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -156,6 +171,12 @@ export const createApi = (viewUserId?: string) => {
     deleteAsset: (id: string) => call<void>('DELETE', `/assets/${id}`),
     updateGoldPrices: () =>
       call<{ assets: Asset[]; updatedCount: number; details: string[]; skipped: string[] }>('POST', '/update-gold-prices'),
+
+    // Savings
+    getSavings: () => call<Saving[]>('GET', '/savings'),
+    createSaving: (data: Omit<Saving, 'id'>) => call<Saving>('POST', '/savings', data),
+    updateSaving: (id: string, data: Partial<Saving>) => call<Saving>('PATCH', `/savings/${id}`, data),
+    deleteSaving: (id: string) => call<void>('DELETE', `/savings/${id}`),
 
     // Categories
     getCategories: () => call<Category[]>('GET', '/categories'),

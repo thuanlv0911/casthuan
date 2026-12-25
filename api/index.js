@@ -1,7 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { User, Wallet, Transaction, Debt, Asset, Category } from '../server/models.js';
+import { User, Wallet, Transaction, Debt, Asset, Saving, Category } from '../server/models.js';
 import {
   HttpError, assertRateLimit, burnPasswordCheck, clearRateLimit, endAllSessions, endSession, hashPassword,
   publicUser, readDisplayName, readNewPassword, readUsername, requireAdmin, requireUser, resolveOwner,
@@ -218,6 +218,7 @@ addCrudRoutes('/wallets', Wallet);
 addCrudRoutes('/transactions', Transaction);
 addCrudRoutes('/debts', Debt);
 addCrudRoutes('/assets', Asset);
+addCrudRoutes('/savings', Saving);
 addCrudRoutes('/categories', Category);
 
 const formatVnd = amount => `${amount.toLocaleString('vi-VN')}đ`;

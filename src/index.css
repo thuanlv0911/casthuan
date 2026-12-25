@@ -266,6 +266,10 @@ h1, h2, h3, h4 {
   transition: all 0.2s;
 }
 
+.form-input:disabled {
+  opacity: 0.6;
+}
+
 .form-input:focus {
   border-color: var(--primary);
   background: rgb(var(--overlay) / 0.05);
