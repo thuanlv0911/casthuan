@@ -694,19 +694,22 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
     }));
   };
 
+  const takeSavingFromWallet = ({ walletId, principal, name, startDate }: Omit<Saving, 'id' | 'status'>) =>
+    recordOnWallet(walletId, [{
+      type: 'expense', amount: principal, category: SAVING_CATEGORIES.deposit, date: startDate, description: `Gửi tiết kiệm ${name}`
+    }]);
+
   const addSaving = async (savingData: Omit<Saving, 'id' | 'status'>) => {
     setIsLoading(true);
     try {
-      const { walletId, principal, name, startDate } = savingData;
+      const { walletId, principal } = savingData;
       // 'none' matches no wallet, so it is skipped
       assertSufficientBalance(wallets, [{ walletId, delta: -principal }]);
 
       const newSaving = await api.createSaving({ ...savingData, status: 'active' });
       if (walletId !== 'none') {
         try {
-          await recordOnWallet(walletId, [{
-            type: 'expense', amount: principal, category: SAVING_CATEGORIES.deposit, date: startDate, description: `Gửi tiết kiệm ${name}`
-          }]);
+          await takeSavingFromWallet(savingData);
         } catch (err) {
           await api.deleteSaving(newSaving.id).catch(console.error);
           throw err;
@@ -725,7 +728,22 @@ export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, chi
   const updateSaving = async (id: string, savingData: Partial<Saving>) => {
     setIsLoading(true);
     try {
+      const current = savings.find(s => s.id === id);
+      if (!current) throw new Error('Không tìm thấy khoản tiết kiệm.');
+      // A saving added without a wallet can still be taken out of one later
+      const next = { ...current, ...savingData };
+      const isNewlyCharged = current.walletId === 'none' && next.walletId !== 'none';
+      if (isNewlyCharged) assertSufficientBalance(wallets, [{ walletId: next.walletId, delta: -next.principal }]);
+
       const updated = await api.updateSaving(id, savingData);
+      if (isNewlyCharged) {
+        try {
+          await takeSavingFromWallet(next);
+        } catch (err) {
+          await api.updateSaving(id, current).catch(console.error);
+          throw err;
+        }
+      }
       setSavings(prev => prev.map(s => s.id === id ? updated : s));
       showToast('Đã cập nhật khoản tiết kiệm!', 'success');
     } catch (err) {
