@@ -141,7 +141,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
               paddingLeft: '12px',
               paddingRight: '30px',
               borderRadius: '12px',
-              background: 'rgba(255, 255, 255, 0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               border: '1px solid var(--card-border)',
               color: 'var(--text-primary)',
               height: '42px',
@@ -167,7 +167,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
         <button 
           onClick={() => setShowFilterModal(true)}
           style={{
-            background: activeFiltersCount > 0 ? 'var(--primary-glow)' : 'rgba(255, 255, 255, 0.05)',
+            background: activeFiltersCount > 0 ? 'var(--primary-glow)' : 'rgb(var(--overlay) / 0.05)',
             border: activeFiltersCount > 0 ? '1px solid var(--primary)' : '1px solid var(--card-border)',
             color: activeFiltersCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
             padding: '0 14px',
@@ -191,8 +191,8 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
               width: '18px',
               height: '18px',
               borderRadius: '50%',
-              background: 'var(--primary)',
-              color: '#fff',
+              background: 'var(--primary-fill)',
+              color: 'var(--on-primary)',
               fontSize: '10px',
               display: 'flex',
               alignItems: 'center',
@@ -210,7 +210,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '-4px' }}>
           {filterType !== 'All' && (
             <span style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               padding: '6px 12px',
               borderRadius: '20px',
               fontSize: '12px',
@@ -226,7 +226,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
           )}
           {filterCategory !== 'All' && (
             <span style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               padding: '6px 12px',
               borderRadius: '20px',
               fontSize: '12px',
@@ -242,7 +242,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
           )}
           {filterWallet !== 'All' && (
             <span style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               padding: '6px 12px',
               borderRadius: '20px',
               fontSize: '12px',
@@ -258,7 +258,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
           )}
           {filterTimeRange !== 'All' && (
             <span style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'rgb(var(--overlay) / 0.05)',
               padding: '6px 12px',
               borderRadius: '20px',
               fontSize: '12px',
@@ -307,7 +307,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ onOpenEdit }) => {
               <div key={dateStr} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 
                 {/* Date header & daily summary */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px', borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px', borderBottom: '1px solid rgb(var(--overlay) / 0.03)', paddingBottom: '6px' }}>
                   <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatDate(dateStr)}</span>
                   <div style={{ fontSize: '11px', fontWeight: 600, display: 'flex', gap: '8px' }}>
                     {dayIncome > 0 && <span style={{ color: 'var(--income-color)' }}>+{formatCurrency(dayIncome)}</span>}

@@ -7,7 +7,7 @@ interface BottomNavProps {
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) => {
-  const { activeTab, setActiveTab } = useApp();
+  const { activeTab, setActiveTab, isReadOnly } = useApp();
 
   return (
     <nav className="glass-panel" style={{
@@ -74,7 +74,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) =>
       </button>
 
       {/* Floating Plus Button */}
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', position: 'relative' }}>
+      {!isReadOnly && <div style={{ flex: 1, display: 'flex', justifyContent: 'center', position: 'relative' }}>
         <button 
           onClick={onOpenAddTransaction}
           style={{
@@ -83,21 +83,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenAddTransaction }) =>
             width: '56px',
             height: '56px',
             borderRadius: '28px',
-            background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-            color: '#fff',
+            background: 'linear-gradient(135deg, var(--primary-fill) 0%, var(--primary-hover) 100%)',
+            color: 'var(--on-primary)',
             border: 'none',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(99, 102, 241, 0.4), 0 0 0 4px var(--bg-color)',
+            boxShadow: '0 8px 24px var(--primary-shadow), 0 0 0 4px var(--bg-color)',
             transition: 'transform 0.2s active',
           }}
           className="fab-plus"
         >
           <Plus size={28} strokeWidth={2.5} />
         </button>
-      </div>
+      </div>}
 
       {/* Wallets */}
       <button 

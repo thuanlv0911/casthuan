@@ -1,28 +1,106 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
 
+/* Dark mode with the default indigo accent. The blocks below override it per mode and colour. */
 :root {
+  --page-bg: #000;
   --bg-color: #09090b;
   --card-bg: #18181b;
-  --card-border: rgba(255, 255, 255, 0.08);
+  --popover-bg: rgba(15, 23, 42, 0.95);
+  --overlay: 255 255 255; /* tints surfaces and borders: rgb(var(--overlay) / 0.05) */
+  --card-border: rgb(var(--overlay) / 0.08);
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
   --text-muted: #52525b;
-  --primary: #6366f1;
+
+  --primary: #6366f1; /* accent text, icons and borders */
+  --primary-fill: #6366f1; /* accent backgrounds, always with --on-primary text */
   --primary-hover: #4f46e5;
-  --primary-glow: rgba(99, 102, 241, 0.15);
-  
+  --on-primary: #fff;
+  --primary-glow: color-mix(in srgb, var(--primary) 15%, transparent);
+  --primary-shadow: color-mix(in srgb, var(--primary) 40%, transparent);
+
+  --hero-from: #1e1b4b;
+  --hero-to: #0f172a;
+  --hero-text: #fff;
+  --hero-muted: rgba(255, 255, 255, 0.5);
+  --hero-shadow: rgba(0, 0, 0, 0.3);
+  --frame-shadow: rgba(0, 0, 0, 0.8);
+
   --income-color: #10b981;
   --income-bg: rgba(16, 185, 129, 0.12);
   --expense-color: #f43f5e;
   --expense-bg: rgba(244, 63, 94, 0.12);
   --transfer-color: #a855f7;
   --transfer-bg: rgba(168, 85, 247, 0.12);
-  
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --gold: #eab308;
+
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --safe-bottom: env(safe-area-inset-bottom, 16px);
   --safe-top: env(safe-area-inset-top, 0px);
   color-scheme: dark;
+}
+
+:root[data-light] {
+  --page-bg: #e9e9f0;
+  --bg-color: #f7f7fb;
+  --card-bg: #fff;
+  --popover-bg: #fff;
+  --overlay: 24 24 27;
+  --card-border: rgb(var(--overlay) / 0.1);
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+
+  --primary: #4f46e5;
+  --hero-from: #e4e5fd;
+  --hero-to: #d3d6fb;
+  --hero-text: #18181b;
+  --hero-muted: #52525b;
+  --hero-shadow: rgba(0, 0, 0, 0.08);
+  --frame-shadow: rgba(0, 0, 0, 0.1);
+
+  /* Darker than in dark mode so they stay readable on white */
+  --income-color: #046c4e;
+  --expense-color: #be123c;
+  --transfer-color: #7e22ce;
+  --warning: #a8480a;
+  --danger: #c81e1e;
+  --gold: #854d0e;
+  color-scheme: light;
+}
+
+/* Any other colour is a hue (0-359) and a strength (0 pastel, 1 deep), set by src/utils/theme.ts.
+   The formulas keep text readable for every combination. */
+:root[data-tinted],
+.tinted-fill {
+  --fill-l: calc(0.86 - 0.42 * var(--strength));
+  --fill-c: min(0.08 + 0.28 * var(--strength), 0.21);
+  /* 1 (white text) on deep fills, 0.08 (near black) on light ones */
+  --on-l: clamp(0.08, (0.555 - var(--fill-l)) * 1000000, 1);
+  --primary-fill: oklch(var(--fill-l) var(--fill-c) var(--hue));
+  --primary-hover: oklch(calc(var(--fill-l) + (0.45 - var(--on-l)) * 0.1) var(--fill-c) var(--hue));
+  --on-primary: oklch(var(--on-l) 0.02 var(--hue));
+}
+
+:root[data-tinted] {
+  --bg-color: oklch(0.155 calc(0.01 + 0.02 * var(--strength)) var(--hue));
+  --card-bg: oklch(0.215 calc(0.015 + 0.03 * var(--strength)) var(--hue));
+  --popover-bg: var(--card-bg);
+  --primary: oklch(0.76 calc(0.1 + 0.06 * var(--strength)) var(--hue));
+  --hero-from: oklch(0.27 calc(0.04 + 0.07 * var(--strength)) var(--hue));
+  --hero-to: oklch(0.2 calc(0.02 + 0.04 * var(--strength)) var(--hue));
+}
+
+:root[data-tinted][data-light] {
+  --page-bg: oklch(calc(0.95 - 0.05 * var(--strength)) calc(0.02 + 0.04 * var(--strength)) var(--hue));
+  --bg-color: oklch(calc(0.985 - 0.045 * var(--strength)) calc(0.008 + 0.037 * var(--strength)) var(--hue));
+  --card-bg: #fff;
+  --primary: oklch(0.45 0.15 var(--hue));
+  --hero-from: oklch(calc(0.96 - 0.055 * var(--strength)) calc(0.02 + 0.055 * var(--strength)) var(--hue));
+  --hero-to: oklch(calc(0.95 - 0.06 * var(--strength)) calc(0.025 + 0.06 * var(--strength)) var(--hue));
 }
 
 * {
@@ -33,7 +111,7 @@
 }
 
 body {
-  background-color: #000;
+  background-color: var(--page-bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: hidden;
@@ -52,9 +130,9 @@ body {
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
-  border-left: 1px solid rgba(255, 255, 255, 0.05);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 40px var(--frame-shadow);
+  border-left: 1px solid rgb(var(--overlay) / 0.05);
+  border-right: 1px solid rgb(var(--overlay) / 0.05);
   padding-bottom: calc(76px + var(--safe-bottom)); /* Leave space for bottom nav */
 }
 
@@ -111,15 +189,15 @@ h1, h2, h3, h4 {
 
 /* Common UI Elements */
 .glass-panel {
-  background: rgba(24, 24, 27, 0.75);
+  background: color-mix(in srgb, var(--card-bg) 75%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--card-border);
 }
 
 .button-primary {
-  background: var(--primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   border: none;
   padding: 14px 20px;
   border-radius: 16px;
@@ -141,7 +219,7 @@ h1, h2, h3, h4 {
 }
 
 .button-secondary {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--overlay) / 0.05);
   color: var(--text-primary);
   border: 1px solid var(--card-border);
   padding: 14px 20px;
@@ -159,7 +237,7 @@ h1, h2, h3, h4 {
 
 .button-secondary:active {
   transform: scale(0.97);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--overlay) / 0.1);
 }
 
 /* Form Styles */
@@ -177,7 +255,7 @@ h1, h2, h3, h4 {
 }
 
 .form-input {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--overlay) / 0.03);
   border: 1px solid var(--card-border);
   border-radius: 12px;
   padding: 14px;
@@ -190,12 +268,12 @@ h1, h2, h3, h4 {
 
 .form-input:focus {
   border-color: var(--primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--overlay) / 0.05);
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 .form-select {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--overlay) / 0.03);
   border: 1px solid var(--card-border);
   border-radius: 12px;
   padding: 14px;
@@ -259,7 +337,7 @@ h1, h2, h3, h4 {
 }
 
 .modal-close {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--overlay) / 0.08);
   border: none;
   width: 32px;
   height: 32px;
@@ -272,7 +350,7 @@ h1, h2, h3, h4 {
 }
 
 .modal-close:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgb(var(--overlay) / 0.15);
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
@@ -283,4 +361,117 @@ h1, h2, h3, h4 {
 .no-scrollbar {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* An admin looking at someone else's data cannot change it (the server enforces this too) */
+.read-only :is(.write-action, .btn-edit, .btn-delete, .card-edit, .card-delete) {
+  display: none !important;
+}
+
+/* Appearance picker */
+.appearance-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: rgb(var(--overlay) / 0.05);
+}
+
+.appearance-modes button,
+.appearance-presets button {
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appearance-modes button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.appearance-modes button[aria-pressed='true'] {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+
+.appearance-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 4px;
+  margin-bottom: 20px;
+}
+
+.appearance-presets button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.appearance-presets button[aria-pressed='true'] {
+  color: var(--text-primary);
+}
+
+.appearance-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+
+[aria-pressed='true'] > .appearance-swatch {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.appearance-slider {
+  appearance: none;
+  height: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.appearance-hue {
+  background: linear-gradient(to right in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360));
+}
+
+/* Same ends and middle as --primary-fill */
+.appearance-strength {
+  background: linear-gradient(to right in oklch, oklch(0.86 0.08 var(--hue)), oklch(0.65 0.21 var(--hue)), oklch(0.44 0.21 var(--hue)));
+}
+
+.appearance-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--primary-fill);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+.appearance-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--primary-fill);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }

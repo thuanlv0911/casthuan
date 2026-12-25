@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../services/api';
-import type { Wallet, Transaction, Debt, Asset, Category } from '../services/api';
+import { createApi } from '../services/api';
+import type { Wallet, Transaction, Debt, Asset, Category, User } from '../services/api';
 import { assertSufficientBalance, getBalanceChanges, revertBalanceChanges } from '../utils/balance';
 import { allocateRepayment, getDebtGroupName, normalizeName, sortOldestFirst } from '../utils/debts';
 import { formatCurrency } from '../utils/format';
@@ -13,6 +13,8 @@ export interface Toast {
 }
 
 interface AppContextType {
+  owner: User; // whose data is on screen
+  isReadOnly: boolean; // true while an admin looks at someone else's data
   wallets: Wallet[];
   transactions: Transaction[];
   debts: Debt[];
@@ -68,7 +70,15 @@ const getWalletSortOrder = (name: string): number => {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+interface AppProviderProps {
+  owner: User;
+  isReadOnly: boolean;
+  children: ReactNode;
+}
+
+// Mount with key={owner.id} so nothing from one account stays on screen after switching to another
+export const AppProvider: React.FC<AppProviderProps> = ({ owner, isReadOnly, children }) => {
+  const api = useMemo(() => createApi(isReadOnly ? owner.id : undefined), [isReadOnly, owner.id]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -114,6 +124,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   useEffect(() => {
     refreshData();
+    // Runs once per account: the provider is remounted when the owner changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addTransaction = async (txData: Omit<Transaction, 'id'>) => {
@@ -691,6 +703,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   return (
     <AppContext.Provider
       value={{
+        owner,
+        isReadOnly,
         wallets,
         transactions,
         debts,

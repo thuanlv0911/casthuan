@@ -5,6 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>casthuan</title>
+    <script>
+      // Applies the saved theme before the first paint so the page does not flash. Same rules as src/utils/theme.ts.
+      try {
+        const { mode, color } = JSON.parse(localStorage.getItem('casthuan_theme')) || {};
+        const root = document.documentElement;
+        const isLight = mode === 'light' || (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+        root.toggleAttribute('data-light', isLight);
+        if (color) {
+          root.toggleAttribute('data-tinted', true);
+          root.style.setProperty('--hue', color.hue);
+          root.style.setProperty('--strength', color.strength);
+        }
+      } catch { /* storage blocked: keep the default theme */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

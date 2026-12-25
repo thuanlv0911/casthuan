@@ -194,8 +194,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
               onChange={handleQuickInputChange}
               className="form-input"
               style={{
-                borderColor: 'rgba(99, 102, 241, 0.4)',
-                background: 'rgba(99, 102, 241, 0.05)',
+                borderColor: 'var(--primary-shadow)',
+                background: 'var(--primary-glow)',
                 fontSize: '14px',
               }}
             />
@@ -205,7 +205,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
         {/* Transaction Type Tabs */}
         <div style={{
           display: 'flex',
-          background: 'rgba(255, 255, 255, 0.05)',
+          background: 'rgb(var(--overlay) / 0.05)',
           padding: '4px',
           borderRadius: '14px',
           marginBottom: '20px',
@@ -298,8 +298,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ isOpen, onClos
                   textAlign: 'center',
                   padding: '16px',
                   color: type === 'expense' ? 'var(--expense-color)' : type === 'income' ? 'var(--income-color)' : 'var(--transfer-color)',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  background: 'rgb(var(--overlay) / 0.02)',
+                  borderColor: 'rgb(var(--overlay) / 0.1)',
                 }}
                 required
                 autoFocus

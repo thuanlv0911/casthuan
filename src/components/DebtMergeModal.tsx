@@ -72,7 +72,7 @@ export const DebtMergeModal: React.FC<DebtMergeModalProps> = ({ groups, onClose,
                     padding: '12px 14px',
                     borderRadius: '12px',
                     border: `1px solid ${isSelected ? 'var(--primary)' : 'var(--card-border)'}`,
-                    background: isSelected ? 'var(--primary-glow)' : 'rgba(255, 255, 255, 0.03)',
+                    background: isSelected ? 'var(--primary-glow)' : 'rgb(var(--overlay) / 0.03)',
                     cursor: 'pointer'
                   }}
                 >

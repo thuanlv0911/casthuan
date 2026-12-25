@@ -11,7 +11,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, onOpenEdit }) => {
-  const { wallets, transactions, isLoading, setActiveTab } = useApp();
+  const { wallets, transactions, isLoading, setActiveTab, owner, isReadOnly } = useApp();
 
   // Get current month details dynamically
   const currentMonthYear = useMemo(() => {
@@ -25,9 +25,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
 
   // Compute stats
   const stats = useMemo(() => {
-    // Only count TPBank and Tiền lẻ (Nhỏ) in Dashboard Total Balance
-    let totalBalance = wallets
+    // The admin only wants TPBank and Tiền lẻ (Nhỏ) in this total; other accounts count every wallet
+    const totalBalance = wallets
       .filter(w => 
+        owner.role !== 'admin' ||
         w.name.toLowerCase().includes('tpbank') || 
         w.name.toLowerCase().includes('lẻ') || 
         w.name.toLowerCase().includes('nhỏ')
@@ -55,7 +56,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
       monthlyExpense,
       netSavings: monthlyIncome - monthlyExpense
     };
-  }, [wallets, transactions, currentMonthYear]);
+  }, [wallets, transactions, currentMonthYear, owner.role]);
 
   // Group current month expenses by category for a breakdown list
   const categoryBreakdown = useMemo(() => {
@@ -94,12 +95,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>Xin chào!</span>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>Ví của Thuận</h2>
+          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>Ví của {owner.displayName}</h2>
         </div>
-        <button
+        {!isReadOnly && <button
           onClick={onOpenManageCategories}
           style={{
-            background: 'rgba(99, 102, 241, 0.15)',
+            background: 'var(--primary-glow)',
             border: 'none',
             color: 'var(--primary)',
             padding: '8px 12px',
@@ -113,16 +114,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
           }}
         >
           <Folder size={15} /> Hạng mục
-        </button>
+        </button>}
       </div>
 
       {/* Net Worth Dashboard Card */}
       <div style={{
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)',
+        background: 'linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%)',
         borderRadius: '24px',
         padding: '24px',
-        border: '1px solid rgba(255, 255, 255, 0.05)',
-        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
+        border: '1px solid var(--card-border)',
+        boxShadow: '0 10px 30px var(--hero-shadow)',
         position: 'relative',
         overflow: 'hidden'
       }}>
@@ -138,15 +139,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
           borderRadius: '50%'
         }}></div>
 
-        <span style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', fontWeight: 600, letterSpacing: '0.05em' }}>TỔNG TÀI SẢN TÍCH LŨY</span>
-        <h1 style={{ fontSize: '32px', margin: '8px 0', color: '#fff', fontWeight: 800 }}>
+        <span style={{ fontSize: '12px', color: 'var(--hero-muted)', fontWeight: 600, letterSpacing: '0.05em' }}>TỔNG TÀI SẢN TÍCH LŨY</span>
+        <h1 style={{ fontSize: '32px', margin: '8px 0', color: 'var(--hero-text)', fontWeight: 800 }}>
           {formatCurrency(stats.totalBalance)}
         </h1>
 
         {/* Income / Expense Mini Summaries */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid rgb(var(--overlay) / 0.08)' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'rgba(255, 255, 255, 0.5)', fontSize: '11px', fontWeight: 600, marginBottom: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--hero-muted)', fontSize: '11px', fontWeight: 600, marginBottom: '4px' }}>
               <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--income-color)', display: 'flex', alignItems: 'center', justifySelf: 'center' }}>
                 <ArrowUpRight size={10} style={{ margin: 'auto' }} />
               </div>
@@ -158,7 +159,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
           </div>
 
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'rgba(255, 255, 255, 0.5)', fontSize: '11px', fontWeight: 600, marginBottom: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--hero-muted)', fontSize: '11px', fontWeight: 600, marginBottom: '4px' }}>
               <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'rgba(244, 63, 94, 0.15)', color: 'var(--expense-color)', display: 'flex', alignItems: 'center', justifySelf: 'center' }}>
                 <ArrowDownRight size={10} style={{ margin: 'auto' }} />
               </div>
@@ -226,11 +227,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenManageCategories, on
                     <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{formatCurrency(item.value)} ({percentage.toFixed(0)}%)</span>
                   </div>
                   {/* Custom progress bar */}
-                  <div style={{ height: '6px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '6px', background: 'rgb(var(--overlay) / 0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                     <div style={{
                       width: `${percentage}%`,
                       height: '100%',
-                      background: 'linear-gradient(90deg, var(--primary) 0%, #818cf8 100%)',
+                      background: 'linear-gradient(90deg, var(--primary-fill) 0%, var(--primary) 100%)',
                       borderRadius: '3px'
                     }}></div>
                   </div>

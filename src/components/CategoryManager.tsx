@@ -99,7 +99,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
         {/* Tab Selection */}
         <div style={{
           display: 'flex',
-          background: 'rgba(255, 255, 255, 0.05)',
+          background: 'rgb(var(--overlay) / 0.05)',
           borderRadius: '12px',
           padding: '4px',
           gap: '4px',
@@ -162,7 +162,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                 width: '45px',
                 height: '45px',
                 borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.05)',
+                background: 'rgb(var(--overlay) / 0.05)',
                 border: '1px solid var(--card-border)',
                 color: 'var(--text-primary)',
                 cursor: 'pointer',
@@ -198,7 +198,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
           {/* New Category Icon Picker Grid */}
           {showIconPickerForNew && (
             <div style={{
-              background: 'rgba(15, 23, 42, 0.95)',
+              background: 'var(--popover-bg)',
               border: '1px solid var(--card-border)',
               borderRadius: '12px',
               padding: '12px',
@@ -224,9 +224,9 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                     style={{
                       aspectRatio: '1',
                       borderRadius: '8px',
-                      background: isSelected ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
+                      background: isSelected ? 'var(--primary-fill)' : 'rgb(var(--overlay) / 0.03)',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid transparent',
-                      color: isSelected ? '#fff' : 'var(--text-secondary)',
+                      color: isSelected ? 'var(--on-primary)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -277,7 +277,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                           width: '38px',
                           height: '38px',
                           borderRadius: '10px',
-                          background: 'rgba(255, 255, 255, 0.05)',
+                          background: 'rgb(var(--overlay) / 0.05)',
                           border: '1px solid var(--card-border)',
                           color: 'var(--text-primary)',
                           cursor: 'pointer',
@@ -301,14 +301,14 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                       />
                       <button 
                         type="submit"
-                        style={{ background: 'rgba(16, 185, 129, 0.15)', border: 'none', color: '#10b981', cursor: 'pointer', padding: '10px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ background: 'rgba(16, 185, 129, 0.15)', border: 'none', color: 'var(--income-color)', cursor: 'pointer', padding: '10px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                       >
                         <Check size={16} />
                       </button>
                       <button 
                         type="button"
                         onClick={() => { setEditingCatId(null); setShowIconPickerForEdit(false); }}
-                        style={{ background: 'rgba(255, 255, 255, 0.05)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '10px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ background: 'rgb(var(--overlay) / 0.05)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '10px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                       >
                         <X size={16} />
                       </button>
@@ -317,7 +317,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                     {/* Edit Category Icon Picker Grid */}
                     {showIconPickerForEdit && (
                       <div style={{
-                        background: 'rgba(15, 23, 42, 0.95)',
+                        background: 'var(--popover-bg)',
                         border: '1px solid var(--card-border)',
                         borderRadius: '12px',
                         padding: '10px',
@@ -343,9 +343,9 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                               style={{
                                 aspectRatio: '1',
                                 borderRadius: '8px',
-                                background: isSelected ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
+                                background: isSelected ? 'var(--primary-fill)' : 'rgb(var(--overlay) / 0.03)',
                                 border: isSelected ? '1px solid var(--primary)' : '1px solid transparent',
-                                color: isSelected ? '#fff' : 'var(--text-secondary)',
+                                color: isSelected ? 'var(--on-primary)' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -376,7 +376,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClos
                           setShowIconPickerForEdit(false);
                         }}
                         style={{ 
-                          background: 'rgba(255, 255, 255, 0.03)', 
+                          background: 'rgb(var(--overlay) / 0.03)', 
                           border: '1px solid var(--card-border)', 
                           color: 'var(--text-secondary)', 
                           cursor: 'pointer', 
